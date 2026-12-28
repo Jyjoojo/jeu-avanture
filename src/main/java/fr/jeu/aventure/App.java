@@ -1,53 +1,37 @@
 package fr.jeu.aventure;
 
+import fr.jeu.aventure.controller.CommandInterpreter;
 import fr.jeu.aventure.controller.GameController;
-import fr.jeu.aventure.model.GameStatus;
-import fr.jeu.aventure.view.TextGameView;
+import fr.jeu.aventure.model.Difficulty;
+import fr.jeu.aventure.model.GameFactory;
+import fr.jeu.aventure.view.ConsoleView;
+import fr.jeu.aventure.view.GameView;
 
-import java.util.Random;
+import java.nio.charset.Charset;
 import java.util.Scanner;
 
+/** Point d'entrée : assemble le modèle, la vue console et les contrôleurs. */
 public class App {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        GameController controller = new GameController("Aventurier", 40, new Random());
-        TextGameView view = new TextGameView();
+        Charset charset = Charset.forName(
+                System.getProperty("stdin.encoding", Charset.defaultCharset().name()));
+        Scanner input = new Scanner(System.in, charset);
 
-        System.out.println("Jeu d'aventures MVC. Commandes: observer, ramasser <objet>, parler <pnj>, enigme <reponse>, combattre, avancer, coffre, ouvrir <phrase>, inventaire, quitter");
+        System.out.print("Nom de votre aventurier : ");
+        String name = input.hasNextLine() ? input.nextLine().trim() : "";
 
-        while (controller.getStatus() == GameStatus.ONGOING) {
-            System.out.println(view.renderHeader(controller.getSession()));
-            String input = scanner.nextLine().trim();
-            if (input.equalsIgnoreCase("quitter")) {
-                break;
-            }
+        GameView view = new ConsoleView(System.out);
+        GameController controller = new GameController(new GameFactory(), view, name.isEmpty() ? "Aventurier" : name);
+        CommandInterpreter interpreter = new CommandInterpreter(controller, view);
 
-            String result;
-            if (input.equalsIgnoreCase("observer")) {
-                result = controller.observe();
-            } else if (input.toLowerCase().startsWith("ramasser ")) {
-                result = controller.collect(input.substring("ramasser ".length()));
-            } else if (input.toLowerCase().startsWith("parler ")) {
-                result = controller.talkTo(input.substring("parler ".length()));
-            } else if (input.toLowerCase().startsWith("enigme ")) {
-                result = controller.solve(input.substring("enigme ".length()));
-            } else if (input.equalsIgnoreCase("combattre")) {
-                result = controller.fight();
-            } else if (input.equalsIgnoreCase("avancer")) {
-                result = controller.move();
-            } else if (input.equalsIgnoreCase("coffre")) {
-                result = controller.reachSafe();
-            } else if (input.toLowerCase().startsWith("ouvrir ")) {
-                result = controller.openSafe(input.substring("ouvrir ".length()));
-            } else if (input.equalsIgnoreCase("inventaire")) {
-                result = view.renderInventory(controller.getSession());
-            } else {
-                result = "Commande inconnue.";
-            }
+        view.showHelp();
+        controller.newGame(Difficulty.NORMAL);
 
-            System.out.println(result);
+        boolean running = true;
+        while (running) {
+            view.showStatus(controller.getGame());
+            System.out.print("> ");
+            running = input.hasNextLine() && interpreter.execute(input.nextLine());
         }
-
-        System.out.println(view.renderOutcome(controller.getSession()));
     }
 }

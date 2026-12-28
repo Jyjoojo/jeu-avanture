@@ -1,14 +1,17 @@
 package fr.jeu.aventure.model;
 
+import java.util.List;
+
 public class Monster {
     private final String name;
     private final int hitPoints;
-    private final Item reward;
+    private final List<Item> rewards;
+    private boolean defeated;
 
-    public Monster(String name, int hitPoints, Item reward) {
+    Monster(String name, int hitPoints, List<Item> rewards) {
         this.name = name;
         this.hitPoints = hitPoints;
-        this.reward = reward;
+        this.rewards = List.copyOf(rewards);
     }
 
     public String getName() {
@@ -19,7 +22,12 @@ public class Monster {
         return hitPoints;
     }
 
-    public Item getReward() {
-        return reward;
+    public boolean isDefeated() {
+        return defeated;
+    }
+
+    List<Item> defeat() {
+        defeated = true;
+        return rewards;
     }
 }

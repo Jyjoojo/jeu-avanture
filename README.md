@@ -1,68 +1,58 @@
-# Jeu d'aventure
+# Jeu d'aventures
 
-Jeu d'aventure en ligne de commande dans lequel le joueur explore plusieurs salles,
-résout des énigmes, collecte des objets et affronte éventuellement des monstres.
-L'objectif est de découvrir le trésor caché dans le coffre-fort.
+Vous avez un temps limité pour traverser cinq salles, trouver le coffre-fort et reconstituer
+la phrase magique qui l'ouvre.
 
-## Prérequis
+## Compiler et lancer
 
-- Java Development Kit (JDK) 17 ou supérieur ;
-- Apache Maven 3.8 ou supérieur.
-
-Vérifier l'installation :
-
-```bash
-java -version
-mvn -version
-```
-
-## Installation et lancement
-
-Depuis la racine du projet :
+Prérequis : JDK 17+ et Maven 3.8+.
 
 ```bash
 mvn clean package
-java -cp target/classes fr.jeu.aventure.App
+java -jar target/jeu-avanture-1.0-SNAPSHOT.jar
 ```
 
-La première commande compile le projet et exécute les tests. La seconde démarre
-le jeu dans le terminal.
-
-Pour lancer uniquement les tests :
-
-```bash
-mvn test
-```
-
-## Commandes disponibles
-
-Pendant la partie, les commandes suivantes sont disponibles :
+## Commandes
 
 | Commande | Action |
 | --- | --- |
-| `observer` | Observer la salle actuelle |
-| `ramasser <objet>` | Ramasser un objet |
-| `parler <pnj>` | Parler à un personnage |
-| `enigme <réponse>` | Répondre à une énigme |
-| `combattre` | Affronter un monstre |
-| `avancer` | Aller à la salle suivante |
-| `coffre` | Se rendre devant le coffre-fort |
-| `ouvrir <phrase>` | Tenter d'ouvrir le coffre-fort |
-| `inventaire` | Afficher son inventaire |
-| `quitter` | Quitter la partie |
+| `observer` | Décrire le lieu et afficher l'énigme |
+| `avancer` / `reculer` | Changer de salle |
+| `ramasser <objet>` | Mettre un objet dans le sac |
+| `utiliser <objet>` | Ouvrir une porte avec une clé, lire la carte ou un indice |
+| `parler <pnj>` | Interroger un personnage (il peut mentir) |
+| `repondre <réponse>` | Répondre à l'énigme de la salle |
+| `combattre` | Affronter le monstre ou le gardien |
+| `ouvrir <phrase>` | Ouvrir le coffre-fort |
+| `inventaire` / `journal` | Contenu du sac / ce que vous avez appris |
+| `nouvelle [facile\|normal\|difficile]` | Recommencer depuis le début |
+| `aide` / `quitter` | Aide / fin |
 
-Les commandes ne sont pas sensibles à la casse. Les arguments (`<objet>`,
-`<pnj>`, `<réponse>` et `<phrase>`) doivent être remplacés par la valeur
-souhaitée.
+La casse et les accents sont ignorés.
 
-## Structure du projet
+## Règles précisées par rapport au cahier des charges
+
+- Le temps est réel : 20, 15 ou 10 minutes selon la difficulté (normal par défaut). Son
+  expiration est constatée à la commande suivante.
+- Un combat est gagné avec une arme et des munitions au moins égales aux points de vie du
+  monstre ; ces munitions sont alors dépensées. Un combat perdu ne coûte qu'une vie.
+- Chaque parcours tiré au sort contient les clés et les munitions nécessaires.
+- L'énigme finale demande les symboles des trois salles intermédiaires, dans l'ordre.
+
+## Architecture MVC
 
 ```text
-src/
-├── main/java/fr/jeu/aventure/
-│   ├── App.java                    # Point d'entrée
-│   ├── controller/                 # Gestion des actions du joueur
-│   ├── model/                     # Règles et état du jeu
-│   └── view/                      # Affichage dans le terminal
-└── test/java/                     # Tests unitaires
+src/main/java/fr/jeu/aventure/
+├── model/        Règles et état. Aucun affichage, aucune saisie.
+├── view/         GameView (contrat) et ConsoleView (texte).
+├── controller/   GameController (actions) et CommandInterpreter (saisie texte).
+└── App.java      Assemblage.
 ```
+
+- La vue ou un test s'abonne au modèle par `GameListener` ; le modèle fonctionne aussi sans abonné.
+- Le modèle signale des événements et des codes de refus : les messages sont écrits par la vue.
+  Les descriptions, questions et propos des personnages font partie du contenu, donc du modèle.
+- **Ajouter une interface graphique** : implémenter `GameView`, appeler `GameController` depuis
+  les boutons et l'assembler dans un nouveau point d'entrée. Le modèle ne change pas.
+- **Ajouter une salle** : une entrée dans `RoomCatalog.MIDDLE`. **Un niveau** : une ligne dans
+  `Difficulty`. **Un objet** : une sous-classe de `Item`.

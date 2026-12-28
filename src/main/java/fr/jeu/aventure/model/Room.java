@@ -1,7 +1,6 @@
 package fr.jeu.aventure.model;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,33 +8,17 @@ public class Room {
     private final String name;
     private final String description;
     private final String environment;
-    private final List<Item> items;
-    private final List<Npc> npcs;
-    private final List<String> exits;
-    private final String requiredKey;
+    private final List<Item> items = new ArrayList<>();
+    private final List<Npc> npcs = new ArrayList<>();
     private Monster monster;
-    private final Puzzle puzzle;
-    private boolean puzzleSolved;
+    private Puzzle puzzle;
+    private Key requiredKey;
+    private boolean locked;
 
-    public Room(
-            String name,
-            String description,
-            String environment,
-            List<Item> items,
-            List<Npc> npcs,
-            Monster monster,
-            List<String> exits,
-            Puzzle puzzle,
-            String requiredKey) {
+    Room(String name, String description, String environment) {
         this.name = name;
         this.description = description;
         this.environment = environment;
-        this.items = new ArrayList<>(items);
-        this.npcs = new ArrayList<>(npcs);
-        this.monster = monster;
-        this.exits = new ArrayList<>(exits);
-        this.puzzle = puzzle;
-        this.requiredKey = requiredKey;
     }
 
     public String getName() {
@@ -51,53 +34,57 @@ public class Room {
     }
 
     public List<Item> getItems() {
-        return Collections.unmodifiableList(items);
+        return List.copyOf(items);
     }
 
     public List<Npc> getNpcs() {
-        return Collections.unmodifiableList(npcs);
+        return List.copyOf(npcs);
     }
 
+    /** Monstre encore vivant qui garde la sortie vers la salle suivante. */
     public Optional<Monster> getMonster() {
-        return Optional.ofNullable(monster);
+        return Optional.ofNullable(monster).filter(m -> !m.isDefeated());
     }
 
     public Puzzle getPuzzle() {
         return puzzle;
     }
 
-    public boolean isPuzzleSolved() {
-        return puzzleSolved;
+    /** Vrai si la porte d'entrée de cette salle est verrouillée. */
+    public boolean isLocked() {
+        return locked;
     }
 
-    public List<String> getExits() {
-        return Collections.unmodifiableList(exits);
+    void addItem(Item item) {
+        items.add(item);
     }
 
-    public String getRequiredKey() {
-        return requiredKey;
+    void removeItem(Item item) {
+        items.remove(item);
     }
 
-    public Optional<Item> takeItem(String itemName) {
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-            if (item.getName().equalsIgnoreCase(itemName)) {
-                items.remove(i);
-                return Optional.of(item);
-            }
+    void addNpc(Npc npc) {
+        npcs.add(npc);
+    }
+
+    void setMonster(Monster monster) {
+        this.monster = monster;
+    }
+
+    void setPuzzle(Puzzle puzzle) {
+        this.puzzle = puzzle;
+    }
+
+    void lockWith(Key key) {
+        requiredKey = key;
+        locked = true;
+    }
+
+    boolean unlockWith(Key key) {
+        if (!locked || requiredKey != key) {
+            return false;
         }
-        return Optional.empty();
-    }
-
-    public Optional<Npc> findNpc(String npcName) {
-        return npcs.stream().filter(npc -> npc.getName().equalsIgnoreCase(npcName)).findFirst();
-    }
-
-    public void clearMonster() {
-        this.monster = null;
-    }
-
-    public void markPuzzleSolved() {
-        this.puzzleSolved = true;
+        locked = false;
+        return true;
     }
 }

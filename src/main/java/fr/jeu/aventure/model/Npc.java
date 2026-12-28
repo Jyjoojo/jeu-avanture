@@ -1,25 +1,33 @@
 package fr.jeu.aventure.model;
 
+/**
+ * Personnage non joueur. Il peut mentir : la fiabilité n'est volontairement pas exposée,
+ * aucune vue ne peut donc la révéler.
+ */
 public class Npc {
     private final String name;
-    private final String information;
-    private final boolean truthful;
+    private final String password;
+    private String statement = "";
 
-    public Npc(String name, String information, boolean truthful) {
+    Npc(String name, String password) {
         this.name = name;
-        this.information = information;
-        this.truthful = truthful;
+        this.password = password;
     }
 
     public String getName() {
         return name;
     }
 
-    public String getInformation() {
-        return information;
+    /** Mot personnel que le PNJ confie au joueur (utile à une énigme de mémoire). */
+    public String getPassword() {
+        return password;
     }
 
-    public boolean isTruthful() {
-        return truthful;
+    public String getStatement() {
+        return statement;
+    }
+
+    void setStatement(String statement) {
+        this.statement = statement;
     }
 }

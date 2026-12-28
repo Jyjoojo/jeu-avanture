@@ -1,18 +1,15 @@
 package fr.jeu.aventure.model;
 
-public class Item {
+/** Tout objet a un nom, une description et une utilité. */
+public abstract class Item {
     private final String name;
     private final String description;
     private final String utility;
-    private final ItemType type;
-    private final int quantity;
 
-    public Item(String name, String description, String utility, ItemType type, int quantity) {
+    protected Item(String name, String description, String utility) {
         this.name = name;
         this.description = description;
         this.utility = utility;
-        this.type = type;
-        this.quantity = quantity;
     }
 
     public String getName() {
@@ -27,11 +24,13 @@ public class Item {
         return utility;
     }
 
-    public ItemType getType() {
-        return type;
+    /** Effet immédiat du ramassage ; par défaut l'objet rejoint simplement le sac. */
+    void onPickUp(Player player) {
+        player.getInventory().add(this);
     }
 
-    public int getQuantity() {
-        return quantity;
+    /** Utilisation volontaire. Un nouveau type d'objet redéfinit seulement cette méthode. */
+    void use(Game game) {
+        game.notifyListeners(l -> l.itemExamined(game, this));
     }
 }

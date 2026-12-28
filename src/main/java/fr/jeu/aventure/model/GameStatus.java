@@ -1,7 +1,7 @@
 package fr.jeu.aventure.model;
 
 public enum GameStatus {
-    ONGOING,
+    IN_PROGRESS,
     WON,
     LOST,
     TIME_EXPIRED

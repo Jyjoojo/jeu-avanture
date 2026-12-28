@@ -1,54 +1,85 @@
 package fr.jeu.aventure.controller;
 
-import fr.jeu.aventure.model.GameSession;
-import fr.jeu.aventure.model.GameStatus;
+import fr.jeu.aventure.model.Difficulty;
+import fr.jeu.aventure.model.Game;
+import fr.jeu.aventure.model.GameFactory;
+import fr.jeu.aventure.view.GameView;
 
-import java.util.Random;
-
+/**
+ * Reçoit les intentions du joueur et les transmet au modèle. Indépendant du mode de saisie :
+ * la console passe par CommandInterpreter, une interface graphique appellerait ces méthodes
+ * depuis ses boutons.
+ */
 public class GameController {
-    private final GameSession session;
+    private final GameFactory factory;
+    private final GameView view;
+    private final String playerName;
+    private Difficulty difficulty;
+    private Game game;
 
-    public GameController(String playerName, int availableTime, Random random) {
-        this.session = new GameSession(playerName, availableTime, random);
+    public GameController(GameFactory factory, GameView view, String playerName) {
+        this.factory = factory;
+        this.view = view;
+        this.playerName = playerName;
     }
 
-    public GameSession getSession() {
-        return session;
+    /** Démarre une partie neuve depuis le début. */
+    public void newGame(Difficulty chosen) {
+        difficulty = chosen;
+        game = factory.create(playerName, chosen);
+        game.addListener(view);
+        game.observe();
     }
 
-    public GameStatus getStatus() {
-        return session.getStatus();
+    public void restart() {
+        newGame(difficulty);
     }
 
-    public String observe() {
-        return session.observe();
+    public Game getGame() {
+        return game;
     }
 
-    public String collect(String itemName) {
-        return session.pickUpItem(itemName);
+    public void observe() {
+        game.observe();
     }
 
-    public String talkTo(String npcName) {
-        return session.talkToNpc(npcName);
+    public void moveForward() {
+        game.moveForward();
     }
 
-    public String solve(String answer) {
-        return session.solvePuzzle(answer);
+    public void moveBack() {
+        game.moveBack();
     }
 
-    public String move() {
-        return session.moveToNextRoom();
+    public void take(String item) {
+        game.take(item);
     }
 
-    public String fight() {
-        return session.fightMonster();
+    public void use(String item) {
+        game.use(item);
     }
 
-    public String reachSafe() {
-        return session.goToSafeAddress();
+    public void talkTo(String npc) {
+        game.talkTo(npc);
     }
 
-    public String openSafe(String phrase) {
-        return session.openSafe(phrase);
+    public void answer(String answer) {
+        game.answer(answer);
+    }
+
+    public void fight() {
+        game.fight();
+    }
+
+    public void openSafe(String phrase) {
+        game.openSafe(phrase);
+    }
+
+    public void showInventory() {
+        view.showInventory(game);
+    }
+
+    public void showJournal() {
+        view.showJournal(game);
     }
 }

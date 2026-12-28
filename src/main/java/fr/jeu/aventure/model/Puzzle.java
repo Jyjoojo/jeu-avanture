@@ -1,37 +1,46 @@
 package fr.jeu.aventure.model;
 
-public class Puzzle {
-    private final String question;
-    private final String answer;
-    private final Item reward;
-    private final String clue;
-    private final String safeAddress;
+import java.util.Optional;
 
-    public Puzzle(String question, String answer, Item reward, String clue, String safeAddress) {
+/** Une énigme récompense soit un mot magique, soit l'adresse du coffre (énigme finale). */
+public class Puzzle {
+    private final int level;
+    private final String question;
+    private final AnswerRule rule;
+    private final String magicWord;
+    private final String safeAddress;
+    private boolean solved;
+
+    Puzzle(int level, String question, AnswerRule rule, String magicWord, String safeAddress) {
+        this.level = level;
         this.question = question;
-        this.answer = answer;
-        this.reward = reward;
-        this.clue = clue;
+        this.rule = rule;
+        this.magicWord = magicWord;
         this.safeAddress = safeAddress;
+    }
+
+    public int getLevel() {
+        return level;
     }
 
     public String getQuestion() {
         return question;
     }
 
-    public String getAnswer() {
-        return answer;
+    public boolean isSolved() {
+        return solved;
     }
 
-    public Item getReward() {
-        return reward;
+    public Optional<String> getMagicWord() {
+        return solved ? Optional.ofNullable(magicWord) : Optional.empty();
     }
 
-    public String getClue() {
-        return clue;
+    public Optional<String> getSafeAddress() {
+        return solved ? Optional.ofNullable(safeAddress) : Optional.empty();
     }
 
-    public String getSafeAddress() {
-        return safeAddress;
+    boolean attempt(String answer, Journal journal) {
+        solved = rule.expectedAnswer(journal).map(expected -> Text.same(expected, answer)).orElse(false);
+        return solved;
     }
 }
