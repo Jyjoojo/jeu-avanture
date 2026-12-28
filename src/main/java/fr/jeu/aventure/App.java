@@ -1,18 +1,36 @@
 package fr.jeu.aventure;
 
 import fr.jeu.aventure.controller.CommandInterpreter;
+import fr.jeu.aventure.controller.Countdown;
 import fr.jeu.aventure.controller.GameController;
 import fr.jeu.aventure.model.Difficulty;
 import fr.jeu.aventure.model.GameFactory;
+import fr.jeu.aventure.model.RoomCatalog;
 import fr.jeu.aventure.view.ConsoleView;
 import fr.jeu.aventure.view.GameView;
 
+import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Scanner;
 
 /** Point d'entrée : assemble le modèle, la vue console et les contrôleurs. */
 public class App {
+    /** @param args facultatif : chemin d'un fichier de salles remplaçant celui du jeu */
     public static void main(String[] args) {
+        RoomCatalog catalog;
+        try {
+            catalog = args.length > 0 ? RoomCatalog.from(Path.of(args[0])) : RoomCatalog.standard();
+        } catch (IOException e) {
+            System.err.println("Impossible de lire le fichier des salles : " + args[0]);
+            System.exit(1);
+            return;
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            System.exit(1);
+            return;
+        }
         Charset charset = Charset.forName(
                 System.getProperty("stdin.encoding", Charset.defaultCharset().name()));
         Scanner input = new Scanner(System.in, charset);
@@ -21,17 +39,19 @@ public class App {
         String name = input.hasNextLine() ? input.nextLine().trim() : "";
 
         GameView view = new ConsoleView(System.out);
-        GameController controller = new GameController(new GameFactory(), view, name.isEmpty() ? "Aventurier" : name);
+        GameController controller = new GameController(new GameFactory(catalog), view, name.isEmpty() ? "Aventurier" : name);
         CommandInterpreter interpreter = new CommandInterpreter(controller, view);
 
         view.showHelp();
         controller.newGame(Difficulty.NORMAL);
 
-        boolean running = true;
-        while (running) {
-            view.showStatus(controller.getGame());
-            System.out.print("> ");
-            running = input.hasNextLine() && interpreter.execute(input.nextLine());
+        try (Countdown countdown = new Countdown(controller, Duration.ofMillis(500))) {
+            boolean running = true;
+            while (running) {
+                view.showStatus(controller.getGame());
+                System.out.print("> ");
+                running = input.hasNextLine() && interpreter.execute(input.nextLine());
+            }
         }
     }
 }

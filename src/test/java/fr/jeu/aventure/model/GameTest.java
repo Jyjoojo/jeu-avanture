@@ -13,6 +13,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Le modèle est testé seul : aucune vue ni contrôleur. */
@@ -46,10 +47,12 @@ class GameTest {
         }
     }
 
+    private static final RoomCatalog CATALOG = RoomCatalog.standard();
+
     private final MutableClock clock = new MutableClock();
 
     private Game newGame(long seed, Difficulty difficulty) {
-        return new GameFactory(new Random(seed), clock).create("Test", difficulty);
+        return new GameFactory(CATALOG, new Random(seed), clock).create("Test", difficulty);
     }
 
     private static void takeAll(Game game) {
@@ -67,8 +70,8 @@ class GameTest {
         String firstHitPoints = String.valueOf(game.getCurrentRoom().getMonster().orElseThrow().getHitPoints());
         String password = "";
         List<String> symbols = new ArrayList<>();
-        List<RoomTemplate> templates = new ArrayList<>(RoomCatalog.MIDDLE);
-        templates.add(RoomCatalog.FIRST);
+        List<RoomTemplate> templates = new ArrayList<>(CATALOG.middle());
+        templates.add(CATALOG.first());
 
         for (int i = 0; i < 5; i++) {
             takeAll(game);
@@ -84,7 +87,7 @@ class GameTest {
             RoomTemplate template = templates.stream().filter(t -> t.name().equals(name)).findFirst().orElse(null);
             String answer = switch (i) {
                 case 0 -> template.detailAnswer();
-                case 1 -> RoomCatalog.FIRST.symbol();
+                case 1 -> CATALOG.first().symbol();
                 case 2 -> firstHitPoints;
                 case 3 -> password;
                 default -> String.join(" ", symbols);
@@ -142,8 +145,8 @@ class GameTest {
         Game game = newGame(1, Difficulty.NORMAL);
 
         assertEquals(5, game.getRoute().stream().map(Room::getName).distinct().count());
-        assertEquals(RoomCatalog.FIRST.name(), game.getRoute().get(0).getName());
-        assertEquals(RoomCatalog.LAST.name(), game.getRoute().get(4).getName());
+        assertEquals(CATALOG.first().name(), game.getRoute().get(0).getName());
+        assertEquals(CATALOG.last().name(), game.getRoute().get(4).getName());
     }
 
     @Test
@@ -199,5 +202,47 @@ class GameTest {
 
         assertEquals(GameStatus.IN_PROGRESS, game.getStatus());
         assertFalse(game.getSafe().getGuardian().isPresent());
+    }
+
+    @Test
+    void actionsDependOnWhereThePlayerIs() {
+        Game game = newGame(4, Difficulty.NORMAL);
+        Recorder recorder = new Recorder();
+        game.addListener(recorder);
+
+        game.openSafe("peu importe");
+        playUntilSafe(game);
+        game.answer("lion");
+        game.moveForward();
+        game.moveBack();
+
+        assertEquals(Refusal.NOT_AT_SAFE, recorder.refusals.get(0));
+        assertTrue(recorder.refusals.contains(Refusal.NO_PUZZLE_HERE));
+        assertTrue(recorder.refusals.contains(Refusal.NO_EXIT));
+        assertFalse(game.isAtSafe());
+        assertEquals(game.getRoute().get(4), game.getCurrentRoom());
+    }
+
+    @Test
+    void charactersTalkAboutDifferentSubjects() {
+        for (int seed = 0; seed < 100; seed++) {
+            Game game = newGame(seed, Difficulty.NORMAL);
+            String all = game.getRoute().stream()
+                    .flatMap(room -> room.getNpcs().stream())
+                    .map(Npc::getStatement)
+                    .collect(java.util.stream.Collectors.joining(" "));
+
+            for (String subject : List.of("bibliothèque", "clé dorée", "points de vie", "dernière énigme", "position")) {
+                assertTrue(all.contains(subject), subject + " absent, graine " + seed);
+            }
+        }
+    }
+
+    @Test
+    void invalidRoomFileIsRejectedWithItsReason() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> RoomCatalog.read(new java.io.StringReader("depart=hall")));
+
+        assertTrue(error.getMessage().contains("hall.nom"));
     }
 }

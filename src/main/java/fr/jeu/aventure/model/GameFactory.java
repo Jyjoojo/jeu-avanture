@@ -12,44 +12,43 @@ import java.util.stream.Collectors;
  * (clé placée avant sa porte, assez de munitions avant chaque monstre).
  */
 public class GameFactory {
-    private static final List<List<String>> PHRASES = List.of(
-            List.of("lumiere", "guide", "coeur", "fidele"),
-            List.of("ombre", "cache", "secret", "ancien"),
-            List.of("aube", "revele", "tresor", "oublie"));
-
-    private static final List<String> ADDRESSES = List.of(
-            "7, allée de la Fontaine", "12, impasse du Vieux Chêne", "3, chemin du Moulin noir");
-
     private final Random random;
     private final Clock clock;
 
+    private final RoomCatalog catalog;
+
     public GameFactory() {
-        this(new Random(), Clock.systemUTC());
+        this(RoomCatalog.standard());
     }
 
-    public GameFactory(Random random, Clock clock) {
+    public GameFactory(RoomCatalog catalog) {
+        this(catalog, new Random(), Clock.systemUTC());
+    }
+
+    public GameFactory(RoomCatalog catalog, Random random, Clock clock) {
+        this.catalog = catalog;
         this.random = random;
         this.clock = clock;
     }
 
     public Game create(String playerName, Difficulty difficulty) {
-        List<RoomTemplate> pool = new ArrayList<>(RoomCatalog.MIDDLE);
+        List<RoomTemplate> pool = new ArrayList<>(catalog.middle());
         Collections.shuffle(pool, random);
         List<RoomTemplate> templates = new ArrayList<>();
-        templates.add(RoomCatalog.FIRST);
+        templates.add(catalog.first());
         templates.addAll(pool.subList(0, 3));
-        templates.add(RoomCatalog.LAST);
+        templates.add(catalog.last());
 
         List<Room> route = templates.stream().map(GameFactory::buildRoom).toList();
 
-        List<String> phrase = PHRASES.get(random.nextInt(PHRASES.size()));
+        List<String> phrase = catalog.phrases().get(random.nextInt(catalog.phrases().size()));
         List<String> wordOrder = new ArrayList<>(phrase);
         Collections.shuffle(wordOrder, random);
 
         addPuzzles(route, templates, wordOrder);
         addEquipment(route, templates, difficulty);
         addPositionClues(route, phrase, wordOrder);
-        addStatements(route, phrase, wordOrder);
+        new TestimonyWriter(random).write(route, phrase, wordOrder);
 
         int guardianHitPoints = 3 + difficulty.monsterBonus();
         route.get(4).addItem(new Ammunition("Cartouches d'argent", guardianHitPoints));
@@ -79,7 +78,7 @@ public class GameFactory {
                 .map(RoomTemplate::symbol).collect(Collectors.joining(" "));
         route.get(4).setPuzzle(new Puzzle(5,
                 "Citez, dans l'ordre de votre passage, les symboles des trois salles intermédiaires.",
-                fixed(symbols), null, ADDRESSES.get(random.nextInt(ADDRESSES.size()))));
+                fixed(symbols), null, catalog.addresses().get(random.nextInt(catalog.addresses().size()))));
     }
 
     private void addEquipment(List<Room> route, List<RoomTemplate> templates, Difficulty difficulty) {
@@ -131,23 +130,6 @@ public class GameFactory {
             String text = "Le mot gagné grâce à l'énigme de « " + route.get(i).getName()
                     + " » se place en position " + (phrase.indexOf(words.get(i)) + 1) + ".";
             route.get(i + 1).addItem(new Clue("Note " + (i + 1), text));
-        }
-    }
-
-    /** Un PNJ des salles intermédiaires ment sur la position d'un mot. */
-    private void addStatements(List<Room> route, List<String> phrase, List<String> words) {
-        int liar = 1 + random.nextInt(3);
-        for (int i = 0; i < route.size(); i++) {
-            int subject = i % 3;
-            int position = phrase.indexOf(words.get(subject)) + 1;
-            if (i == liar) {
-                position = position % 4 + 1;
-            }
-            String claim = "Le mot obtenu dans « " + route.get(subject).getName()
-                    + " » va en position " + position + ".";
-            for (Npc npc : route.get(i).getNpcs()) {
-                npc.setStatement(claim + " Retenez mon mot : « " + npc.getPassword() + " ».");
-            }
         }
     }
 

@@ -18,3 +18,7 @@ TESTS SEULS
 SI LES ACCENTS S'AFFICHENT MAL SOUS WINDOWS
   chcp 65001
   java -Dstdin.encoding=UTF-8 -Dstdout.encoding=UTF-8 -jar target/jeu-avanture-1.0-SNAPSHOT.jar
+
+UTILISER SES PROPRES SALLES (facultatif)
+  Copier src/main/resources/salles.properties, le modifier (UTF-8), puis :
+  java -jar target/jeu-avanture-1.0-SNAPSHOT.jar mes-salles.properties

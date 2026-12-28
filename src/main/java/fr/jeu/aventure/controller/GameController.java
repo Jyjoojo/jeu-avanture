@@ -15,7 +15,7 @@ public class GameController {
     private final GameView view;
     private final String playerName;
     private Difficulty difficulty;
-    private Game game;
+    private volatile Game game;
 
     public GameController(GameFactory factory, GameView view, String playerName) {
         this.factory = factory;
@@ -26,13 +26,22 @@ public class GameController {
     /** Démarre une partie neuve depuis le début. */
     public void newGame(Difficulty chosen) {
         difficulty = chosen;
-        game = factory.create(playerName, chosen);
-        game.addListener(view);
+        Game created = factory.create(playerName, chosen);
+        created.addListener(view);
+        game = created;
         game.observe();
     }
 
     public void restart() {
         newGame(difficulty);
+    }
+
+    /** Appelée périodiquement par {@link Countdown}. */
+    public void checkTime() {
+        Game current = game;
+        if (current != null) {
+            current.checkTime();
+        }
     }
 
     public Game getGame() {

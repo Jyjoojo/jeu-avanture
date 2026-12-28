@@ -178,6 +178,7 @@ public class ConsoleView implements GameView {
 
     @Override
     public void gameEnded(GameStatus status) {
+        out.println();
         out.println(switch (status) {
             case WON -> "Le coffre s'ouvre : vous avez découvert le trésor. Victoire !";
             case LOST -> "Plus aucune vie : la partie est perdue.";

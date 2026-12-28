@@ -33,7 +33,7 @@ La casse et les accents sont ignorés.
 ## Règles précisées par rapport au cahier des charges
 
 - Le temps est réel : 20, 15 ou 10 minutes selon la difficulté (normal par défaut). Son
-  expiration est constatée à la commande suivante.
+  expiration est signalée aussitôt, même si le joueur ne tape rien.
 - Un combat est gagné avec une arme et des munitions au moins égales aux points de vie du
   monstre ; ces munitions sont alors dépensées. Un combat perdu ne coûte qu'une vie.
 - Chaque parcours tiré au sort contient les clés et les munitions nécessaires.
@@ -46,6 +46,7 @@ src/main/java/fr/jeu/aventure/
 ├── model/        Règles et état. Aucun affichage, aucune saisie.
 ├── view/         GameView (contrat) et ConsoleView (texte).
 ├── controller/   GameController (actions) et CommandInterpreter (saisie texte).
+│   └── command/  Une classe par commande textuelle.
 └── App.java      Assemblage.
 ```
 
@@ -54,5 +55,20 @@ src/main/java/fr/jeu/aventure/
   Les descriptions, questions et propos des personnages font partie du contenu, donc du modèle.
 - **Ajouter une interface graphique** : implémenter `GameView`, appeler `GameController` depuis
   les boutons et l'assembler dans un nouveau point d'entrée. Le modèle ne change pas.
-- **Ajouter une salle** : une entrée dans `RoomCatalog.MIDDLE`. **Un niveau** : une ligne dans
+- **Ajouter une salle** : un bloc dans `src/main/resources/salles.properties` et son identifiant
+  dans `intermediaires`. **Un niveau** : une ligne dans
   `Difficulty`. **Un objet** : une sous-classe de `Item`.
+
+## Patrons de conception
+
+| Patron | Classes |
+| --- | --- |
+| Observateur | `GameListener`, `Game.addListener` |
+| Façade | `Game` |
+| État | `Location`, `InRoom`, `AtSafe` |
+| Commande | `Command` et ses implémentations, `CommandInterpreter` |
+| Stratégie | `AnswerRule` |
+| Fabrique simple | `GameFactory` |
+
+**Ajouter une commande** : une classe qui implémente `Command`, puis son enregistrement dans
+`CommandInterpreter`.
