@@ -196,6 +196,17 @@ class GameTest {
     }
 
     @Test
+    void timeSpentInPauseIsNotCounted() {
+        Game game = newGame(3, Difficulty.NORMAL);
+        game.pause();
+        clock.now = clock.now.plus(Duration.ofHours(1));
+        assertEquals(GameStatus.IN_PROGRESS, game.getStatus());
+
+        game.resume();
+        assertEquals(Duration.ofMinutes(15), game.getRemainingTime());
+    }
+
+    @Test
     void wrongPhraseKeepsTheSafeClosed() {
         Game game = newGame(4, Difficulty.NORMAL);
         playUntilSafe(game);

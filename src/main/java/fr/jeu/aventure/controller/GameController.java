@@ -44,6 +44,14 @@ public class GameController {
         }
     }
 
+    public void pause() {
+        game.pause();
+    }
+
+    public void resume() {
+        game.resume();
+    }
+
     public Game getGame() {
         return game;
     }

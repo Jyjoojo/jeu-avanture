@@ -24,6 +24,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JMenuItem;
@@ -89,10 +90,9 @@ public class SwingView implements GameView {
     private final JButton back = new JButton("◀ Reculer");
     private final JButton observe = new JButton("Observer");
     private final JButton forward = new JButton("Avancer ▶");
-    private final JComboBox<Difficulty> level = new JComboBox<>(Difficulty.values());
-    private final JButton newGame = new JButton("Nouvelle partie");
-    private final JButton rules = new JButton("Histoire et règles");
-    private final JButton history = new JButton("Historique");
+    private Difficulty difficulty = Difficulty.NORMAL;
+    private final JLabel levelLabel = new JLabel();
+    private final JButton menuButton = new JButton("Menu (pause)");
 
     /** Manière d'annoncer un événement au joueur ; les tests la remplacent. */
     interface Popup {
@@ -106,7 +106,6 @@ public class SwingView implements GameView {
     /** Relie la vue à son contrôleur et branche les boutons. À appeler avant la première partie. */
     public void bind(GameController gameController) {
         controller = gameController;
-        level.setSelectedItem(Difficulty.NORMAL);
         fight.addActionListener(e -> controller.fight());
         answerButton.addActionListener(e -> submit(answer, controller::answer));
         answer.addActionListener(e -> submit(answer, controller::answer));
@@ -126,21 +125,16 @@ public class SwingView implements GameView {
                 }
             }
         });
-        rules.addActionListener(e -> showSheet("Histoire et règles",
-                Introduction.STORY + "\n\n" + Introduction.GOAL + "\n\n" + Introduction.RULES));
-        history.addActionListener(e -> showHistory());
+        menuButton.addActionListener(e -> openMenu());
         back.addActionListener(e -> controller.moveBack());
         observe.addActionListener(e -> controller.observe());
         forward.addActionListener(e -> controller.moveForward());
-        newGame.addActionListener(e -> {
-            log.setText("");
-            controller.newGame((Difficulty) level.getSelectedItem());
-        });
     }
 
-    /** Affiche le niveau choisi à l'accueil, repris par « Nouvelle partie ». */
+    /** Retient le niveau de la partie en cours ; il ne change qu'avec une nouvelle partie. */
     public void selectDifficulty(Difficulty chosen) {
-        level.setSelectedItem(chosen);
+        difficulty = chosen;
+        levelLabel.setText("Difficulté : " + chosen);
     }
 
     void setPopup(Popup replacement) {
@@ -175,6 +169,74 @@ public class SwingView implements GameView {
 
     private void showSheet(String title, String text) {
         JOptionPane.showMessageDialog(content, text, title, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /** La partie reste en pause tant que le menu, ou l'une de ses fenêtres, est ouvert. */
+    private void openMenu() {
+        controller.pause();
+        try {
+            boolean playing = controller.getGame().getStatus() == GameStatus.IN_PROGRESS;
+            String[] options = {playing ? "Reprendre" : "Fermer", "Nouvelle partie",
+                    "Histoire et règles", "Historique", "Quitter"};
+            boolean stay = true;
+            while (stay) {
+                switch (choose(playing ? "Partie en pause" : "Partie terminée", "Menu", options)) {
+                    case 1 -> stay = !startNewGame();
+                    case 2 -> showSheet("Histoire et règles", Introduction.STORY + "\n\n"
+                            + Introduction.GOAL + "\n\n" + Introduction.RULES);
+                    case 3 -> showHistory();
+                    case 4 -> {
+                        if (confirm("Quitter le jeu ? La partie en cours sera perdue.")) {
+                            System.exit(0);
+                        }
+                    }
+                    default -> stay = false;
+                }
+            }
+        } finally {
+            controller.resume();
+            refreshTime();
+        }
+    }
+
+    /** La difficulté se choisit ici seulement. @return faux si le joueur renonce */
+    private boolean startNewGame() {
+        JComboBox<Difficulty> choice = new JComboBox<>(Difficulty.values());
+        choice.setSelectedItem(difficulty);
+        Object[] message = {"La partie en cours sera abandonnée.", "Difficulté :", choice,
+                Introduction.levels()};
+        if (JOptionPane.showConfirmDialog(content, message, "Nouvelle partie",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return false;
+        }
+        log.setText("");
+        selectDifficulty((Difficulty) choice.getSelectedItem());
+        controller.newGame(difficulty);
+        return true;
+    }
+
+    /** @return le rang du bouton cliqué, ou -1 si la fenêtre est fermée */
+    private int choose(String message, String title, String[] options) {
+        JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 8));
+        JOptionPane pane = new JOptionPane(buttons, JOptionPane.PLAIN_MESSAGE);
+        pane.setOptions(new Object[0]);
+        buttons.add(new JLabel(message, JLabel.CENTER));
+        for (int i = 0; i < options.length; i++) {
+            int rank = i;
+            JButton button = new JButton(options[i]);
+            button.setPreferredSize(new Dimension(240, 36));
+            button.addActionListener(e -> pane.setValue(rank));
+            buttons.add(button);
+        }
+        JDialog dialog = pane.createDialog(content, title);
+        dialog.setVisible(true);
+        dialog.dispose();
+        return pane.getValue() instanceof Integer rank ? rank : -1;
+    }
+
+    private boolean confirm(String question) {
+        return JOptionPane.showConfirmDialog(content, question, "Confirmation",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
 
     private void showPopup(String title, String message, int type) {
@@ -327,7 +389,7 @@ public class SwingView implements GameView {
     @Override
     public void actionRefused(Refusal reason) {
         if (reason == Refusal.GAME_OVER) {
-            narrate("Impossible", JOptionPane.WARNING_MESSAGE, () -> write("La partie est terminée. Cliquez sur « Nouvelle partie »."));
+            narrate("Impossible", JOptionPane.WARNING_MESSAGE, () -> write("La partie est terminée. Ouvrez le menu pour en lancer une nouvelle."));
         } else {
             narrate("Impossible", JOptionPane.WARNING_MESSAGE, () -> narrator.actionRefused(reason));
         }
@@ -536,19 +598,17 @@ public class SwingView implements GameView {
         notes.add(titled("Sac", bagPanel));
         notes.add(titled("Journal", new JScrollPane(journal)));
 
-        JPanel difficulty = new JPanel(new BorderLayout(8, 0));
-        difficulty.add(new JLabel("Difficulté"), BorderLayout.WEST);
-        difficulty.add(level, BorderLayout.CENTER);
+        selectDifficulty(difficulty);
+        menuButton.setFont(menuButton.getFont().deriveFont(Font.BOLD, 15f));
+        menuButton.setPreferredSize(new Dimension(0, 40));
         JPanel menu = new JPanel(new GridLayout(0, 1, 0, 6));
-        menu.add(difficulty);
-        menu.add(newGame);
-        menu.add(rules);
-        menu.add(history);
+        menu.add(levelLabel);
+        menu.add(menuButton);
 
         JPanel side = new JPanel(new BorderLayout(0, 8));
         side.setPreferredSize(new Dimension(340, 0));
         side.add(notes, BorderLayout.CENTER);
-        side.add(titled("Menu du jeu", menu), BorderLayout.SOUTH);
+        side.add(titled("Partie", menu), BorderLayout.SOUTH);
         content.add(side, BorderLayout.EAST);
 
         JPanel moves = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));

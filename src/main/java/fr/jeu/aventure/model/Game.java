@@ -18,7 +18,8 @@ public class Game {
     private final List<Room> route;
     private final Safe safe;
     private final Clock clock;
-    private final Instant deadline;
+    private Instant deadline;
+    private Instant pausedAt;
     private final List<GameListener> listeners = new ArrayList<>();
     private Location location = new InRoom(0);
     private GameStatus status = GameStatus.IN_PROGRESS;
@@ -73,8 +74,25 @@ public class Game {
     }
 
     public synchronized Duration getRemainingTime() {
-        Duration left = Duration.between(clock.instant(), deadline);
+        Instant now = pausedAt != null ? pausedAt : clock.instant();
+        Duration left = Duration.between(now, deadline);
         return left.isNegative() ? Duration.ZERO : left;
+    }
+
+    /** Arrête le décompte du temps jusqu'à {@link #resume}. */
+    public synchronized void pause() {
+        checkTime();
+        if (status == GameStatus.IN_PROGRESS && pausedAt == null) {
+            pausedAt = clock.instant();
+        }
+    }
+
+    /** Repousse l'échéance de la durée passée en pause. */
+    public synchronized void resume() {
+        if (pausedAt != null) {
+            deadline = deadline.plus(Duration.between(pausedAt, clock.instant()));
+            pausedAt = null;
+        }
     }
 
     /** Annonce le lieu de départ aux vues abonnées, sans rien en révéler. */
