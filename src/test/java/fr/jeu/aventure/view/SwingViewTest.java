@@ -7,7 +7,6 @@ import fr.jeu.aventure.model.RoomCatalog;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
@@ -57,8 +56,10 @@ class SwingViewTest {
 
     @Test
     void buttonsDriveTheGame() throws Exception {
+        List<String> popups = new ArrayList<>();
         SwingUtilities.invokeAndWait(() -> {
             SwingView view = new SwingView();
+            view.setPopup((title, message, type) -> popups.add(message));
             GameController controller = new GameController(
                     new GameFactory(RoomCatalog.standard(), new Random(1), Clock.systemUTC()), view, "Test");
             view.bind(controller);
@@ -73,11 +74,6 @@ class SwingViewTest {
             click(root, "Combattre");
             click(root, "Avancer ▶");
 
-            String text = find(root, JTextArea.class).stream()
-                    .map(JTextArea::getText)
-                    .reduce("", String::concat);
-            assertTrue(text.contains("Rat géant est vaincu."));
-            assertTrue(text.contains("La porte est verrouillée."));
             assertTrue(controller.getGame().getPlayer().getInventory().hasWeapon());
 
             var game = controller.getGame();
@@ -103,6 +99,12 @@ class SwingViewTest {
                     throw new java.io.UncheckedIOException(e);
                 }
             }
+        });
+        // Les annonces sont différées : ce second passage attend qu'elles soient parties.
+        SwingUtilities.invokeAndWait(() -> {
+            String text = String.join("\n", popups);
+            assertTrue(text.contains("Rat géant est vaincu."));
+            assertTrue(text.contains("La porte est verrouillée."));
         });
     }
 }

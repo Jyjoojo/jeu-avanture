@@ -22,7 +22,8 @@ Les deux versions commencent par un accueil (histoire, but, règles) ; le temps 
 
 La fenêtre affiche un plan du domaine (`PlanPanel`) : le pion du joueur, les portes fermées ou
 ouvertes, les éléments rencontrés et le trésor à la victoire. On se déplace en cliquant sur une
-salle voisine. Chaque objet a une fiche : bouton « ? » ou clic droit dans la salle, « Voir la
+salle voisine. Chaque événement s'affiche dans une fenêtre centrée (relisible par « Historique »).
+Chaque objet a une fiche : bouton « ? » ou clic droit dans la salle, « Voir la
 fiche » ou double-clic dans le sac.
 
 ## Commandes

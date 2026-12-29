@@ -52,12 +52,17 @@ import java.util.stream.Collectors;
 
 /**
  * Vue graphique. Elle lit le modèle pour s'afficher et transmet les clics au GameController.
- * Les phrases du fil des événements sont celles de la vue console, réutilisée comme narrateur.
+ * Chaque événement s'affiche dans une fenêtre centrée ; ses phrases sont celles de la vue console,
+ * réutilisée comme narrateur.
  */
 public class SwingView implements GameView {
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
     private final ConsoleView narrator = new ConsoleView(new PrintStream(buffer, true, StandardCharsets.UTF_8));
     private GameController controller;
+    private Popup popup = this::showPopup;
+    private String popupTitle = "";
+    private int popupType;
+    private boolean popupPending;
 
     private final JPanel content = new JPanel(new BorderLayout(8, 8));
     private final JLabel place = new JLabel();
@@ -86,6 +91,12 @@ public class SwingView implements GameView {
     private final JComboBox<Difficulty> level = new JComboBox<>(Difficulty.values());
     private final JButton newGame = new JButton("Nouvelle partie");
     private final JButton rules = new JButton("Histoire et règles");
+    private final JButton history = new JButton("Historique");
+
+    /** Manière d'annoncer un événement au joueur ; les tests la remplacent. */
+    interface Popup {
+        void show(String title, String message, int type);
+    }
 
     public SwingView() {
         build();
@@ -116,6 +127,7 @@ public class SwingView implements GameView {
         });
         rules.addActionListener(e -> showSheet("Histoire et règles",
                 Introduction.STORY + "\n\n" + Introduction.GOAL + "\n\n" + Introduction.RULES));
+        history.addActionListener(e -> showHistory());
         back.addActionListener(e -> controller.moveBack());
         observe.addActionListener(e -> controller.observe());
         forward.addActionListener(e -> controller.moveForward());
@@ -128,6 +140,10 @@ public class SwingView implements GameView {
     /** Affiche le niveau choisi à l'accueil, repris par « Nouvelle partie ». */
     public void selectDifficulty(Difficulty chosen) {
         level.setSelectedItem(chosen);
+    }
+
+    void setPopup(Popup replacement) {
+        popup = replacement;
     }
 
     public JComponent getContent() {
@@ -158,6 +174,26 @@ public class SwingView implements GameView {
 
     private void showSheet(String title, String text) {
         JOptionPane.showMessageDialog(content, text, title, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void showPopup(String title, String message, int type) {
+        // Sans fenêtre à l'écran (tests), il n'y a personne à prévenir.
+        if (content.isShowing()) {
+            JTextArea text = readOnlyArea(0);
+            text.setOpaque(false);
+            text.setFont(text.getFont().deriveFont(14f));
+            text.setText(message);
+            // La largeur est fixée d'abord pour que la hauteur tienne compte des retours à la ligne.
+            text.setSize(440, Short.MAX_VALUE);
+            text.setPreferredSize(new Dimension(440, text.getPreferredSize().height));
+            JOptionPane.showMessageDialog(content, text, title, type);
+        }
+    }
+
+    private void showHistory() {
+        JScrollPane scroll = new JScrollPane(log);
+        scroll.setPreferredSize(new Dimension(520, 360));
+        JOptionPane.showMessageDialog(content, scroll, "Historique de la partie", JOptionPane.PLAIN_MESSAGE);
     }
 
     /** Fiche d'un objet. Le texte d'un indice n'est lisible qu'une fois l'objet ramassé. */
@@ -212,7 +248,7 @@ public class SwingView implements GameView {
 
     @Override
     public void showHelp() {
-        narrate(() -> buffer.writeBytes(
+        narrate("Pour commencer", JOptionPane.INFORMATION_MESSAGE, () -> buffer.writeBytes(
                 "Cliquez sur un objet pour le ramasser, sur un personnage pour lui parler.\n"
                         .getBytes(StandardCharsets.UTF_8)));
     }
@@ -234,71 +270,71 @@ public class SwingView implements GameView {
 
     @Override
     public void showUnknownCommand(String command) {
-        narrate(() -> narrator.showUnknownCommand(command));
+        narrate("Commande", JOptionPane.WARNING_MESSAGE, () -> narrator.showUnknownCommand(command));
     }
 
     @Override
     public void roomEntered(Game game) {
-        narrate(() -> narrator.roomEntered(game));
+        narrate("Nouveau lieu", JOptionPane.INFORMATION_MESSAGE, () -> narrator.roomEntered(game));
     }
 
     @Override
     public void roomObserved(Game game) {
-        narrate(() -> narrator.roomObserved(game));
+        narrate("Observation", JOptionPane.INFORMATION_MESSAGE, () -> narrator.roomObserved(game));
     }
 
     @Override
     public void itemTaken(Item item) {
-        narrate(() -> narrator.itemTaken(item));
+        narrate("Objet ramassé", JOptionPane.INFORMATION_MESSAGE, () -> narrator.itemTaken(item));
     }
 
     @Override
     public void npcSpoke(Npc npc) {
-        narrate(() -> narrator.npcSpoke(npc));
+        narrate(npc.getName(), JOptionPane.INFORMATION_MESSAGE, () -> narrator.npcSpoke(npc));
     }
 
     @Override
     public void doorUnlocked(Room destination) {
-        narrate(() -> narrator.doorUnlocked(destination));
+        narrate("Porte ouverte", JOptionPane.INFORMATION_MESSAGE, () -> narrator.doorUnlocked(destination));
     }
 
     @Override
     public void itemExamined(Game game, Item item) {
-        narrate(() -> narrator.itemExamined(game, item));
+        narrate(item.getName(), JOptionPane.INFORMATION_MESSAGE, () -> narrator.itemExamined(game, item));
     }
 
     @Override
     public void puzzleSolved(Puzzle puzzle) {
-        narrate(() -> narrator.puzzleSolved(puzzle));
+        narrate("Énigme résolue", JOptionPane.INFORMATION_MESSAGE, () -> narrator.puzzleSolved(puzzle));
     }
 
     @Override
     public void wrongAnswer() {
-        narrate(narrator::wrongAnswer);
+        narrate("Mauvaise réponse", JOptionPane.WARNING_MESSAGE, narrator::wrongAnswer);
     }
 
     @Override
     public void monsterDefeated(Monster monster, List<Item> rewards) {
-        narrate(() -> narrator.monsterDefeated(monster, rewards));
+        narrate("Victoire au combat", JOptionPane.INFORMATION_MESSAGE, () -> narrator.monsterDefeated(monster, rewards));
     }
 
     @Override
     public void combatLost(Monster monster, int livesLeft) {
-        narrate(() -> narrator.combatLost(monster, livesLeft));
+        narrate("Combat perdu", JOptionPane.WARNING_MESSAGE, () -> narrator.combatLost(monster, livesLeft));
     }
 
     @Override
     public void actionRefused(Refusal reason) {
         if (reason == Refusal.GAME_OVER) {
-            narrate(() -> write("La partie est terminée. Cliquez sur « Nouvelle partie »."));
+            narrate("Impossible", JOptionPane.WARNING_MESSAGE, () -> write("La partie est terminée. Cliquez sur « Nouvelle partie »."));
         } else {
-            narrate(() -> narrator.actionRefused(reason));
+            narrate("Impossible", JOptionPane.WARNING_MESSAGE, () -> narrator.actionRefused(reason));
         }
     }
 
     @Override
     public void gameEnded(GameStatus status) {
-        narrate(() -> write(switch (status) {
+        narrate("Fin de la partie", JOptionPane.INFORMATION_MESSAGE, () -> write(switch (status) {
             case WON -> "Le coffre s'ouvre : vous avez découvert le trésor. Victoire !";
             case LOST -> "Plus aucune vie : la partie est perdue.";
             case TIME_EXPIRED -> "Le temps est écoulé : la partie est perdue.";
@@ -310,15 +346,31 @@ public class SwingView implements GameView {
         buffer.writeBytes((line + "\n").getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Ajoute au fil le texte produit, puis redessine. La minuterie appelle depuis un autre fil. */
-    private void narrate(Runnable speech) {
+    /**
+     * Met le texte produit en attente d'annonce, puis redessine. Les événements d'une même action
+     * sont réunis dans une seule fenêtre. La minuterie appelle depuis un autre fil.
+     */
+    private void narrate(String title, int type, Runnable speech) {
         onUiThread(() -> {
             speech.run();
-            log.append(buffer.toString(StandardCharsets.UTF_8).replace("\r", ""));
-            buffer.reset();
-            log.setCaretPosition(log.getDocument().getLength());
+            popupTitle = title;
+            popupType = type;
             refresh();
+            if (!popupPending) {
+                popupPending = true;
+                SwingUtilities.invokeLater(this::announce);
+            }
         });
+    }
+
+    private void announce() {
+        popupPending = false;
+        String message = buffer.toString(StandardCharsets.UTF_8).replace("\r", "");
+        buffer.reset();
+        if (!message.isBlank()) {
+            log.append(message);
+            popup.show(popupTitle, message.strip(), popupType);
+        }
     }
 
     private static void onUiThread(Runnable task) {
@@ -470,21 +522,33 @@ public class SwingView implements GameView {
         bagFooter.add(bagButtons);
         bagPanel.add(bagFooter, BorderLayout.SOUTH);
 
-        JPanel side = new JPanel(new GridLayout(3, 1, 0, 8));
+        JPanel notes = new JPanel(new GridLayout(2, 1, 0, 8));
+        notes.add(titled("Sac", bagPanel));
+        notes.add(titled("Journal", new JScrollPane(journal)));
+
+        JPanel difficulty = new JPanel(new BorderLayout(8, 0));
+        difficulty.add(new JLabel("Difficulté"), BorderLayout.WEST);
+        difficulty.add(level, BorderLayout.CENTER);
+        JPanel menu = new JPanel(new GridLayout(0, 1, 0, 6));
+        menu.add(difficulty);
+        menu.add(newGame);
+        menu.add(rules);
+        menu.add(history);
+
+        JPanel side = new JPanel(new BorderLayout(0, 8));
         side.setPreferredSize(new Dimension(340, 0));
-        side.add(titled("Sac", bagPanel));
-        side.add(titled("Journal", new JScrollPane(journal)));
-        side.add(titled("Événements", new JScrollPane(log)));
+        side.add(notes, BorderLayout.CENTER);
+        side.add(titled("Menu du jeu", menu), BorderLayout.SOUTH);
         content.add(side, BorderLayout.EAST);
 
         JPanel moves = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         moves.add(back);
         moves.add(observe);
         moves.add(forward);
-        moves.add(Box.createHorizontalStrut(40));
-        moves.add(level);
-        moves.add(newGame);
-        moves.add(rules);
+        for (JButton move : List.of(back, observe, forward)) {
+            move.setFont(move.getFont().deriveFont(15f));
+            move.setPreferredSize(new Dimension(180, 36));
+        }
         content.add(moves, BorderLayout.SOUTH);
     }
 
