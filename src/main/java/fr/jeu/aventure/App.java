@@ -7,7 +7,6 @@ import fr.jeu.aventure.model.Difficulty;
 import fr.jeu.aventure.model.GameFactory;
 import fr.jeu.aventure.model.RoomCatalog;
 import fr.jeu.aventure.view.ConsoleView;
-import fr.jeu.aventure.view.GameView;
 
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -24,10 +23,17 @@ public class App {
                 System.getProperty("stdin.encoding", Charset.defaultCharset().name()));
         Scanner input = new Scanner(System.in, charset);
 
+        // La partie n'est créée qu'ensuite : le temps de lecture n'est pas décompté.
+        ConsoleView view = new ConsoleView(System.out);
+        view.showIntroduction();
+        System.out.print("Appuyez sur Entrée pour continuer...");
+        if (input.hasNextLine()) {
+            input.nextLine();
+        }
+
         System.out.print("Nom de votre aventurier : ");
         String name = input.hasNextLine() ? input.nextLine().trim() : "";
 
-        GameView view = new ConsoleView(System.out);
         GameController controller = new GameController(new GameFactory(catalog), view, name.isEmpty() ? "Aventurier" : name);
         CommandInterpreter interpreter = new CommandInterpreter(controller, view);
 

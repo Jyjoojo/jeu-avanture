@@ -2,10 +2,10 @@ package fr.jeu.aventure;
 
 import fr.jeu.aventure.controller.Countdown;
 import fr.jeu.aventure.controller.GameController;
-import fr.jeu.aventure.model.Difficulty;
 import fr.jeu.aventure.model.GameFactory;
 import fr.jeu.aventure.model.RoomCatalog;
 import fr.jeu.aventure.view.SwingView;
+import fr.jeu.aventure.view.WelcomePanel;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -22,13 +22,20 @@ public class GuiApp {
     }
 
     private static void open(RoomCatalog catalog) {
-        String typed = JOptionPane.showInputDialog(null, "Nom de votre aventurier :", "Jeu d'aventures",
-                JOptionPane.QUESTION_MESSAGE);
-        String name = typed == null || typed.isBlank() ? "Aventurier" : typed.trim();
+        // L'accueil précède la création de la partie : le temps de lecture n'est pas décompté.
+        WelcomePanel welcome = new WelcomePanel();
+        Object[] options = {"Commencer l'aventure", "Quitter"};
+        int choice = JOptionPane.showOptionDialog(null, welcome, "Jeu d'aventures",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
+        if (choice != 0) {
+            return;
+        }
+        String name = welcome.playerName();
 
         SwingView view = new SwingView();
         GameController controller = new GameController(new GameFactory(catalog), view, name);
         view.bind(controller);
+        view.selectDifficulty(welcome.difficulty());
 
         JFrame frame = new JFrame("Jeu d'aventures");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -39,7 +46,7 @@ public class GuiApp {
         frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         view.showHelp();
-        controller.newGame(Difficulty.NORMAL);
+        controller.newGame(welcome.difficulty());
         new Countdown(controller, Duration.ofMillis(500));
         new Timer(1000, e -> view.refreshTime()).start();
         frame.setVisible(true);

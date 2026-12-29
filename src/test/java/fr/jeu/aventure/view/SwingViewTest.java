@@ -86,6 +86,9 @@ class SwingViewTest {
             assertTrue(game.isVisited(0));
             assertFalse(game.isVisited(1));
 
+            WelcomePanel welcome = new WelcomePanel();
+            assertTrue(welcome.playerName().equals("Aventurier"));
+
             String capture = System.getProperty("capture");
             if (capture != null) {
                 root.setSize(root.getPreferredSize());

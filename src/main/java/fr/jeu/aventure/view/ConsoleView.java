@@ -25,6 +25,16 @@ public class ConsoleView implements GameView {
         this.out = out;
     }
 
+    /** Histoire, but et règles, affichés au lancement. */
+    public void showIntroduction() {
+        out.println("=== LE TRÉSOR D'ALDEMAR ===\n");
+        out.println(Introduction.STORY);
+        out.println("\nVOTRE MISSION\n" + Introduction.GOAL);
+        out.println("\nCOMMENT JOUER\n" + Introduction.RULES);
+        out.println("\nTapez les commandes au clavier ; « aide » les rappelle à tout moment.");
+        out.println("Durée selon la difficulté : " + Introduction.levels() + "\n");
+    }
+
     @Override
     public void showHelp() {
         out.println("""

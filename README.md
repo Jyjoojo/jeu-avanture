@@ -18,6 +18,8 @@ Interface graphique (même jeu, mêmes règles) :
 java -cp target/jeu-avanture-1.0-SNAPSHOT.jar fr.jeu.aventure.GuiApp
 ```
 
+Les deux versions commencent par un accueil (histoire, but, règles) ; le temps ne démarre qu'ensuite.
+
 La fenêtre affiche un plan du domaine (`PlanPanel`) : le pion du joueur, les portes fermées ou
 ouvertes, les éléments rencontrés et le trésor à la victoire. On se déplace en cliquant sur une
 salle voisine. Chaque objet a une fiche : bouton « ? » ou clic droit dans la salle, « Voir la

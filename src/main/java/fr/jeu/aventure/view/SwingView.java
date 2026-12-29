@@ -85,6 +85,7 @@ public class SwingView implements GameView {
     private final JButton forward = new JButton("Avancer ▶");
     private final JComboBox<Difficulty> level = new JComboBox<>(Difficulty.values());
     private final JButton newGame = new JButton("Nouvelle partie");
+    private final JButton rules = new JButton("Histoire et règles");
 
     public SwingView() {
         build();
@@ -113,6 +114,8 @@ public class SwingView implements GameView {
                 }
             }
         });
+        rules.addActionListener(e -> showSheet("Histoire et règles",
+                Introduction.STORY + "\n\n" + Introduction.GOAL + "\n\n" + Introduction.RULES));
         back.addActionListener(e -> controller.moveBack());
         observe.addActionListener(e -> controller.observe());
         forward.addActionListener(e -> controller.moveForward());
@@ -120,6 +123,11 @@ public class SwingView implements GameView {
             log.setText("");
             controller.newGame((Difficulty) level.getSelectedItem());
         });
+    }
+
+    /** Affiche le niveau choisi à l'accueil, repris par « Nouvelle partie ». */
+    public void selectDifficulty(Difficulty chosen) {
+        level.setSelectedItem(chosen);
     }
 
     public JComponent getContent() {
@@ -476,6 +484,7 @@ public class SwingView implements GameView {
         moves.add(Box.createHorizontalStrut(40));
         moves.add(level);
         moves.add(newGame);
+        moves.add(rules);
         content.add(moves, BorderLayout.SOUTH);
     }
 

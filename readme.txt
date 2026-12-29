@@ -17,6 +17,8 @@ LANCER L'INTERFACE GRAPHIQUE (après la compilation)
   Se déplacer : cliquer sur une salle voisine du plan, ou Avancer / Reculer.
   Fiche d'un objet : bouton « ? » dans la salle, « Voir la fiche » dans le sac.
 
+Au lancement, un accueil présente l'histoire et les règles (console : Entrée pour continuer).
+
 TESTS SEULS
   mvn test
 
