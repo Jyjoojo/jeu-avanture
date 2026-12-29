@@ -23,6 +23,7 @@ Les deux versions commencent par un accueil (histoire, but, règles) ; le temps 
 La fenêtre affiche un plan du domaine (`PlanPanel`) : le pion du joueur, les portes fermées ou
 ouvertes, les éléments rencontrés et le trésor à la victoire. On se déplace en cliquant sur une
 salle voisine. Il faut « Observer » une salle pour en découvrir le contenu. Chaque événement s'affiche dans une fenêtre centrée (relisible par « Historique »).
+Chaque combat est d'abord animé (un clic passe la scène), plus longuement contre le gardien du coffre.
 Le bouton « Menu (pause) » arrête le temps et propose : reprendre, nouvelle partie (avec choix de la
 difficulté), histoire et règles, historique, quitter.
 Chaque objet a une fiche : bouton « ? » ou clic droit dans la salle, « Voir la

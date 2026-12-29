@@ -65,6 +65,7 @@ public class SwingView implements GameView {
     private String popupTitle = "";
     private int popupType;
     private boolean popupPending;
+    private CombatScene combat;
 
     private final JPanel content = new JPanel(new BorderLayout(8, 8));
     private final JLabel place = new JLabel();
@@ -92,7 +93,7 @@ public class SwingView implements GameView {
     private final JButton forward = new JButton("Avancer ▶");
     private Difficulty difficulty = Difficulty.NORMAL;
     private final JLabel levelLabel = new JLabel();
-    private final JButton menuButton = new JButton("Menu (pause)");
+    private final JButton menuButton = new JButton("Menu");
 
     /** Manière d'annoncer un événement au joueur ; les tests la remplacent. */
     interface Popup {
@@ -203,8 +204,10 @@ public class SwingView implements GameView {
     private boolean startNewGame() {
         JComboBox<Difficulty> choice = new JComboBox<>(Difficulty.values());
         choice.setSelectedItem(difficulty);
-        Object[] message = {"La partie en cours sera abandonnée.", "Difficulté :", choice,
-                Introduction.levels()};
+        String warning = controller.getGame().getStatus() == GameStatus.IN_PROGRESS
+                ? "La partie en cours sera abandonnée."
+                : "Prêt pour une nouvelle aventure ?";
+        Object[] message = {warning, "Difficulté :", choice, Introduction.levels()};
         if (JOptionPane.showConfirmDialog(content, message, "Nouvelle partie",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
             return false;
@@ -249,8 +252,21 @@ public class SwingView implements GameView {
             // La largeur est fixée d'abord pour que la hauteur tienne compte des retours à la ligne.
             text.setSize(440, Short.MAX_VALUE);
             text.setPreferredSize(new Dimension(440, text.getPreferredSize().height));
-            JOptionPane.showMessageDialog(content, text, title, type);
+            if (isLost()) {
+                Object[] options = {"Recommencer une nouvelle partie", "Fermer"};
+                if (JOptionPane.showOptionDialog(content, text, title, JOptionPane.DEFAULT_OPTION, type,
+                        null, options, options[0]) == 0) {
+                    startNewGame();
+                }
+            } else {
+                JOptionPane.showMessageDialog(content, text, title, type);
+            }
         }
+    }
+
+    private boolean isLost() {
+        GameStatus status = controller.getGame().getStatus();
+        return status == GameStatus.LOST || status == GameStatus.TIME_EXPIRED;
     }
 
     private void showHistory() {
@@ -378,11 +394,13 @@ public class SwingView implements GameView {
 
     @Override
     public void monsterDefeated(Monster monster, List<Item> rewards) {
+        stageCombat(monster, true);
         narrate("Victoire au combat", JOptionPane.INFORMATION_MESSAGE, () -> narrator.monsterDefeated(monster, rewards));
     }
 
     @Override
     public void combatLost(Monster monster, int livesLeft) {
+        stageCombat(monster, false);
         narrate("Combat perdu", JOptionPane.WARNING_MESSAGE, () -> narrator.combatLost(monster, livesLeft));
     }
 
@@ -403,6 +421,26 @@ public class SwingView implements GameView {
             case TIME_EXPIRED -> "Le temps est écoulé : la partie est perdue.";
             case IN_PROGRESS -> "";
         }));
+    }
+
+    /** La scène est jouée avant l'annonce du résultat. */
+    private void stageCombat(Monster monster, boolean won) {
+        Game game = controller.getGame();
+        combat = new CombatScene(game.getPlayer().getName(), monster.getName(), won, game.isAtSafe());
+    }
+
+    /** Le temps du jeu est arrêté pendant l'animation. */
+    private void playCombat() {
+        CombatScene scene = combat;
+        combat = null;
+        if (scene != null && content.isShowing()) {
+            controller.pause();
+            try {
+                scene.play(content);
+            } finally {
+                controller.resume();
+            }
+        }
     }
 
     private void write(String line) {
@@ -427,6 +465,7 @@ public class SwingView implements GameView {
     }
 
     private void announce() {
+        playCombat();
         popupPending = false;
         String message = buffer.toString(StandardCharsets.UTF_8).replace("\r", "");
         buffer.reset();
