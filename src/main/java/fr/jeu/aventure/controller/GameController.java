@@ -29,7 +29,7 @@ public class GameController {
         Game created = factory.create(playerName, chosen);
         created.addListener(view);
         game = created;
-        game.observe();
+        game.start();
     }
 
     public void restart() {
@@ -62,6 +62,10 @@ public class GameController {
 
     public void take(String item) {
         game.take(item);
+    }
+
+    public void takeAll() {
+        game.takeAll();
     }
 
     public void use(String item) {

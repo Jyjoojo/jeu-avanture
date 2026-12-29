@@ -119,6 +119,9 @@ public class PlanPanel extends JPanel {
         for (int i = 0; game != null && i < SAFE; i++) {
             if (bounds(i).contains(event.getPoint()) && game.isVisited(i)) {
                 Room room = game.getRoute().get(i);
+                if (!room.isObserved()) {
+                    return "<html><b>" + room.getName() + "</b><br>Salle à observer.</html>";
+                }
                 String objects = room.getItems().stream().map(Item::getName).collect(Collectors.joining(", "));
                 String people = room.getNpcs().stream().map(Npc::getName).collect(Collectors.joining(", "));
                 return "<html><b>" + room.getName() + "</b><br>" + room.getDescription()
@@ -223,16 +226,22 @@ public class PlanPanel extends JPanel {
             return;
         }
 
-        int x = box.x + 8;
-        for (Item item : room.getItems()) {
-            paintItem(g, item, x, box.y + 26);
-            x += 24;
+        if (room.isObserved()) {
+            int x = box.x + 8;
+            for (Item item : room.getItems()) {
+                paintItem(g, item, x, box.y + 26);
+                x += 24;
+            }
+            paintPuzzle(g, room, box.x + box.width - 28, box.y + 26);
+        } else {
+            g.setColor(INK);
+            g.setFont(getFont().deriveFont(Font.ITALIC, 12f));
+            g.drawString("à observer", box.x + 8, box.y + 40);
         }
-        paintPuzzle(g, room, box.x + box.width - 28, box.y + 26);
 
         g.setFont(getFont().deriveFont(Font.PLAIN, 12f));
         int line = box.y + 62;
-        for (Npc npc : room.getNpcs()) {
+        for (Npc npc : room.isObserved() ? room.getNpcs() : List.<Npc>of()) {
             paintPerson(g, box.x + 8, line - 11);
             g.setColor(INK);
             g.drawString(fit(g, npc.getName(), box.width - 40), box.x + 28, line);

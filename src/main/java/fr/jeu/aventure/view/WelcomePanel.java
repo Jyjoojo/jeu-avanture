@@ -21,7 +21,7 @@ public class WelcomePanel extends JPanel {
 
             Dans la fenêtre
             • Se déplacer : cliquer sur une salle voisine du plan, ou « Avancer » / « Reculer ».
-            • Ramasser un objet, parler à quelqu'un : cliquer sur son bouton.
+            • Ramasser un objet, parler à quelqu'un : cliquer sur son bouton, ou « Tout ramasser ».
             • Fiche d'un objet : bouton « ? » dans la salle, « Voir la fiche » dans le sac.
             • Utiliser une clé : la sélectionner dans le sac puis « Utiliser ».
             • Mots, indices et témoignages sont notés dans le journal.""";

@@ -52,6 +52,10 @@ record InRoom(int roomIndex) implements Location {
     @Override
     public void take(Game game, String itemName) {
         Room room = room(game);
+        if (!room.isObserved()) {
+            game.refuse(Refusal.NOT_OBSERVED);
+            return;
+        }
         room.getItems().stream()
                 .filter(item -> Text.same(item.getName(), itemName))
                 .findFirst()
@@ -64,6 +68,10 @@ record InRoom(int roomIndex) implements Location {
 
     @Override
     public void talkTo(Game game, String npcName) {
+        if (!room(game).isObserved()) {
+            game.refuse(Refusal.NOT_OBSERVED);
+            return;
+        }
         room(game).getNpcs().stream()
                 .filter(npc -> Text.same(npc.getName(), npcName))
                 .findFirst()
@@ -78,7 +86,9 @@ record InRoom(int roomIndex) implements Location {
         Room room = room(game);
         Puzzle puzzle = room.getPuzzle();
         Journal journal = game.getPlayer().getJournal();
-        if (puzzle.isSolved()) {
+        if (!room.isObserved()) {
+            game.refuse(Refusal.NOT_OBSERVED);
+        } else if (puzzle.isSolved()) {
             game.refuse(Refusal.ALREADY_SOLVED);
         } else if (!puzzle.attempt(answer, journal)) {
             game.notifyListeners(GameListener::wrongAnswer);

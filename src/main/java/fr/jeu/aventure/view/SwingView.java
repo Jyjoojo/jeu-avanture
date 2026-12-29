@@ -36,6 +36,7 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -249,7 +250,7 @@ public class SwingView implements GameView {
     @Override
     public void showHelp() {
         narrate("Pour commencer", JOptionPane.INFORMATION_MESSAGE, () -> buffer.writeBytes(
-                "Cliquez sur un objet pour le ramasser, sur un personnage pour lui parler.\n"
+                "Cliquez sur « Observer » pour découvrir une salle et ce qu'elle contient.\n"
                         .getBytes(StandardCharsets.UTF_8)));
     }
 
@@ -400,14 +401,21 @@ public class SwingView implements GameView {
 
         place.setText(game.getPlayer().getName() + " — " + (atSafe ? "Coffre-fort" : room.getName()));
         refreshTime();
+        boolean hidden = !atSafe && !room.isObserved();
         description.setText(atSafe
                 ? "Un coffre-fort scellé par une phrase magique."
-                : room.getDescription() + "\n" + room.getEnvironment());
+                : hidden ? room.getDescription() : room.getDescription() + "\n" + room.getEnvironment());
 
         items.removeAll();
         characters.removeAll();
-        if (!atSafe) {
+        if (hidden) {
+            items.add(new JLabel("Observez la salle pour les découvrir."));
+            characters.add(new JLabel("Observez la salle."));
+        } else if (!atSafe) {
             room.getItems().forEach(item -> items.add(itemEntry(game, item, playing)));
+            if (!room.getItems().isEmpty()) {
+                items.add(action("Tout ramasser", playing, controller::takeAll));
+            }
             room.getNpcs().forEach(npc ->
                     characters.add(action(npc.getName(), playing, () -> controller.talkTo(npc.getName()))));
         }
@@ -419,8 +427,8 @@ public class SwingView implements GameView {
         fight.setEnabled(playing && monster.isPresent());
 
         Puzzle puzzle = room.getPuzzle();
-        boolean askable = !atSafe && !puzzle.isSolved();
-        question.setText(atSafe ? "" : puzzle.isSolved()
+        boolean askable = !atSafe && !hidden && !puzzle.isSolved();
+        question.setText(atSafe ? "" : hidden ? "Observez la salle pour découvrir son énigme." : puzzle.isSolved()
                 ? "Énigme résolue."
                 : "Énigme (niveau " + puzzle.getLevel() + ") : " + puzzle.getQuestion());
         answer.setEnabled(playing && askable);
@@ -435,6 +443,8 @@ public class SwingView implements GameView {
         plan.update(game);
         back.setEnabled(playing);
         observe.setEnabled(playing);
+        // Le bouton est mis en évidence tant que la salle reste à découvrir.
+        observe.setBackground(playing && hidden ? new Color(0xF2C94C) : null);
         forward.setEnabled(playing && !atSafe);
 
         content.revalidate();

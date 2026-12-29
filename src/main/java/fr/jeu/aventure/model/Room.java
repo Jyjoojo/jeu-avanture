@@ -14,6 +14,7 @@ public class Room {
     private Puzzle puzzle;
     private Key requiredKey;
     private boolean locked;
+    private boolean observed;
 
     Room(String name, String description, String environment) {
         this.name = name;
@@ -53,6 +54,15 @@ public class Room {
 
     public Puzzle getPuzzle() {
         return puzzle;
+    }
+
+    /** Vrai si le joueur a observé la salle : son contenu lui est alors connu. */
+    public boolean isObserved() {
+        return observed;
+    }
+
+    void markObserved() {
+        observed = true;
     }
 
     /** Vrai si la porte d'entrée de cette salle est verrouillée. */

@@ -66,6 +66,7 @@ class SwingViewTest {
             controller.newGame(Difficulty.NORMAL);
             Container root = view.getContent();
 
+            click(root, "Observer");
             click(root, "Pistolet");
             click(root, "Cartouches");
             click(root, "Cartouches de réserve");

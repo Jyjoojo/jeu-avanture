@@ -21,6 +21,7 @@ class CommandInterpreterTest {
         controller.newGame(fr.jeu.aventure.model.Difficulty.NORMAL);
         CommandInterpreter interpreter = new CommandInterpreter(controller, view);
 
+        assertTrue(interpreter.execute("observer"));
         assertTrue(interpreter.execute("RAMASSER pistolet"));
         assertTrue(interpreter.execute("parler majordome"));
         assertTrue(interpreter.execute("danser"));

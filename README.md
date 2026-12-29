@@ -22,7 +22,7 @@ Les deux versions commencent par un accueil (histoire, but, règles) ; le temps 
 
 La fenêtre affiche un plan du domaine (`PlanPanel`) : le pion du joueur, les portes fermées ou
 ouvertes, les éléments rencontrés et le trésor à la victoire. On se déplace en cliquant sur une
-salle voisine. Chaque événement s'affiche dans une fenêtre centrée (relisible par « Historique »).
+salle voisine. Il faut « Observer » une salle pour en découvrir le contenu. Chaque événement s'affiche dans une fenêtre centrée (relisible par « Historique »).
 Chaque objet a une fiche : bouton « ? » ou clic droit dans la salle, « Voir la
 fiche » ou double-clic dans le sac.
 
@@ -33,6 +33,7 @@ fiche » ou double-clic dans le sac.
 | `observer` | Décrire le lieu et afficher l'énigme |
 | `avancer` / `reculer` | Changer de salle |
 | `ramasser <objet>` | Mettre un objet dans le sac |
+| `ramasser tout` | Ramasser tous les objets de la salle |
 | `utiliser <objet>` | Ouvrir une porte avec une clé, lire la carte ou un indice |
 | `parler <pnj>` | Interroger un personnage (il peut mentir) |
 | `repondre <réponse>` | Répondre à l'énigme de la salle |

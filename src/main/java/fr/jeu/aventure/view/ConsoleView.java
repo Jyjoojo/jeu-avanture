@@ -39,9 +39,10 @@ public class ConsoleView implements GameView {
     public void showHelp() {
         out.println("""
                 Commandes :
-                  observer              décrire le lieu et afficher l'énigme
+                  observer              découvrir la salle et son énigme
                   avancer / reculer     changer de salle
                   ramasser <objet>      utiliser <objet>
+                  ramasser tout
                   parler <pnj>          repondre <réponse>
                   combattre             ouvrir <phrase magique>
                   inventaire            journal
@@ -91,6 +92,9 @@ public class ConsoleView implements GameView {
         } else {
             out.println("Vous entrez dans : " + game.getCurrentRoom().getName() + ".");
             game.getCurrentRoom().getMonster().ifPresent(m -> out.println("Un monstre garde la sortie !"));
+            if (!game.getCurrentRoom().isObserved()) {
+                out.println("Observez la salle pour découvrir ce qu'elle contient.");
+            }
         }
     }
 
@@ -183,6 +187,7 @@ public class ConsoleView implements GameView {
             case NOT_AT_SAFE -> "Vous n'êtes pas devant le coffre-fort.";
             case GUARDIAN_BLOCKS -> "Le gardien vous barre l'accès au coffre.";
             case WRONG_PHRASE -> "Phrase incorrecte. Le coffre reste fermé.";
+            case NOT_OBSERVED -> "Observez d'abord la salle.";
         });
     }
 

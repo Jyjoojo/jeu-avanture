@@ -20,7 +20,8 @@ public final class Introduction {
             l'adresse du coffre-fort, rendez-vous-y et ouvrez-le avant la fin du temps.""";
 
     public static final String RULES = """
-            1. Observez chaque salle : un détail vu maintenant peut être demandé plus tard.
+            1. Observez chaque salle pour découvrir ses objets, ses personnages et son énigme.
+               Retenez les détails : ils peuvent être demandés plus tard.
             2. Ramassez les objets : arme, munitions, clés, vies, carte et notes.
             3. Parlez aux personnages, mais méfiez-vous : ils peuvent mentir.
             4. Résolvez les énigmes, de plus en plus difficiles. Les quatre premières donnent

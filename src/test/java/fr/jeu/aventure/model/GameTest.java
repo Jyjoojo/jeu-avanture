@@ -74,6 +74,7 @@ class GameTest {
         templates.add(CATALOG.first());
 
         for (int i = 0; i < 5; i++) {
+            game.observe();
             takeAll(game);
             for (Npc npc : game.getCurrentRoom().getNpcs()) {
                 game.talkTo(npc.getName());
@@ -154,6 +155,7 @@ class GameTest {
         Game game = newGame(1, Difficulty.NORMAL);
         Recorder recorder = new Recorder();
         game.addListener(recorder);
+        game.observe();
         takeAll(game);
         game.fight();
 
@@ -168,6 +170,7 @@ class GameTest {
     @Test
     void lostFightCostsALifeAndKeepsTheRestThenEndsTheGame() {
         Game game = newGame(2, Difficulty.NORMAL);
+        game.observe();
         game.take("Fiole de vie");
         game.take("Cartouches de réserve");
 
@@ -221,6 +224,24 @@ class GameTest {
         assertTrue(recorder.refusals.contains(Refusal.NO_EXIT));
         assertFalse(game.isAtSafe());
         assertEquals(game.getRoute().get(4), game.getCurrentRoom());
+    }
+
+    @Test
+    void roomMustBeObservedBeforeItsContentIsUsable() {
+        Game game = newGame(1, Difficulty.NORMAL);
+        Recorder recorder = new Recorder();
+        game.addListener(recorder);
+
+        game.take("Pistolet");
+        game.talkTo("Majordome");
+        game.answer("6");
+        assertEquals(List.of(Refusal.NOT_OBSERVED, Refusal.NOT_OBSERVED, Refusal.NOT_OBSERVED), recorder.refusals);
+        assertFalse(game.getCurrentRoom().getPuzzle().isSolved());
+
+        game.observe();
+        game.takeAll();
+        assertTrue(game.getPlayer().getInventory().hasWeapon());
+        assertTrue(game.getCurrentRoom().getItems().isEmpty());
     }
 
     @Test

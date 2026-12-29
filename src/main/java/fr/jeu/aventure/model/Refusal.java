@@ -13,5 +13,6 @@ public enum Refusal {
     NOTHING_TO_FIGHT,
     NOT_AT_SAFE,
     GUARDIAN_BLOCKS,
-    WRONG_PHRASE
+    WRONG_PHRASE,
+    NOT_OBSERVED
 }

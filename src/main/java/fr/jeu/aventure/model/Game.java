@@ -77,8 +77,17 @@ public class Game {
         return left.isNegative() ? Duration.ZERO : left;
     }
 
+    /** Annonce le lieu de départ aux vues abonnées, sans rien en révéler. */
+    public synchronized void start() {
+        notifyListeners(l -> l.roomEntered(this));
+    }
+
+    /** Découvre le contenu de la salle : nécessaire pour ramasser, parler ou répondre. */
     public synchronized void observe() {
         if (canAct()) {
+            if (!location.isSafe()) {
+                getCurrentRoom().markObserved();
+            }
             location.monster(this).ifPresent(player.getJournal()::recordMonster);
             notifyListeners(l -> l.roomObserved(this));
         }
@@ -99,6 +108,21 @@ public class Game {
     public synchronized void take(String itemName) {
         if (canAct()) {
             location.take(this, itemName);
+        }
+    }
+
+    /** Ramasse d'un coup tous les objets de la salle observée. */
+    public synchronized void takeAll() {
+        if (!canAct()) {
+            return;
+        }
+        Room room = getCurrentRoom();
+        if (!location.isSafe() && !room.isObserved()) {
+            refuse(Refusal.NOT_OBSERVED);
+        } else if (location.isSafe() || room.getItems().isEmpty()) {
+            refuse(Refusal.NOT_FOUND);
+        } else {
+            room.getItems().forEach(item -> location.take(this, item.getName()));
         }
     }
 
