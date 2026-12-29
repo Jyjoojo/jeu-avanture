@@ -19,18 +19,7 @@ import java.util.Scanner;
 public class App {
     /** @param args facultatif : chemin d'un fichier de salles remplaçant celui du jeu */
     public static void main(String[] args) {
-        RoomCatalog catalog;
-        try {
-            catalog = args.length > 0 ? RoomCatalog.from(Path.of(args[0])) : RoomCatalog.standard();
-        } catch (IOException e) {
-            System.err.println("Impossible de lire le fichier des salles : " + args[0]);
-            System.exit(1);
-            return;
-        } catch (IllegalArgumentException e) {
-            System.err.println(e.getMessage());
-            System.exit(1);
-            return;
-        }
+        RoomCatalog catalog = loadCatalog(args);
         Charset charset = Charset.forName(
                 System.getProperty("stdin.encoding", Charset.defaultCharset().name()));
         Scanner input = new Scanner(System.in, charset);
@@ -53,5 +42,18 @@ public class App {
                 running = input.hasNextLine() && interpreter.execute(input.nextLine());
             }
         }
+    }
+
+    /** Charge le fichier de salles indiqué, ou celui du jeu ; arrête le programme s'il est invalide. */
+    static RoomCatalog loadCatalog(String[] args) {
+        try {
+            return args.length > 0 ? RoomCatalog.from(Path.of(args[0])) : RoomCatalog.standard();
+        } catch (IOException e) {
+            System.err.println("Impossible de lire le fichier des salles : " + args[0]);
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+        }
+        System.exit(1);
+        throw new AssertionError("inaccessible");
     }
 }

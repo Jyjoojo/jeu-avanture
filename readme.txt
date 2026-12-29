@@ -12,6 +12,9 @@ COMPILER (les tests sont exécutés au passage)
 LANCER
   java -jar target/jeu-avanture-1.0-SNAPSHOT.jar
 
+LANCER L'INTERFACE GRAPHIQUE (après la compilation)
+  java -cp target/jeu-avanture-1.0-SNAPSHOT.jar fr.jeu.aventure.GuiApp
+
 TESTS SEULS
   mvn test
 

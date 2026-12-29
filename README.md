@@ -12,6 +12,12 @@ mvn clean package
 java -jar target/jeu-avanture-1.0-SNAPSHOT.jar
 ```
 
+Interface graphique (même jeu, mêmes règles) :
+
+```bash
+java -cp target/jeu-avanture-1.0-SNAPSHOT.jar fr.jeu.aventure.GuiApp
+```
+
 ## Commandes
 
 | Commande | Action |
@@ -44,17 +50,17 @@ La casse et les accents sont ignorés.
 ```text
 src/main/java/fr/jeu/aventure/
 ├── model/        Règles et état. Aucun affichage, aucune saisie.
-├── view/         GameView (contrat) et ConsoleView (texte).
+├── view/         GameView (contrat), ConsoleView (texte) et SwingView (graphique).
 ├── controller/   GameController (actions) et CommandInterpreter (saisie texte).
 │   └── command/  Une classe par commande textuelle.
-└── App.java      Assemblage.
+└── App.java, GuiApp.java   Assemblage console et graphique.
 ```
 
 - La vue ou un test s'abonne au modèle par `GameListener` ; le modèle fonctionne aussi sans abonné.
 - Le modèle signale des événements et des codes de refus : les messages sont écrits par la vue.
   Les descriptions, questions et propos des personnages font partie du contenu, donc du modèle.
-- **Ajouter une interface graphique** : implémenter `GameView`, appeler `GameController` depuis
-  les boutons et l'assembler dans un nouveau point d'entrée. Le modèle ne change pas.
+- **Deux interfaces** : `SwingView` et `ConsoleView` implémentent `GameView` ; les boutons et les
+  commandes texte aboutissent au même `GameController`.
 - **Ajouter une salle** : un bloc dans `src/main/resources/salles.properties` et son identifiant
   dans `intermediaires`. **Un niveau** : une ligne dans
   `Difficulty`. **Un objet** : une sous-classe de `Item`.
