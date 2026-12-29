@@ -22,6 +22,8 @@ public class Game {
     private final List<GameListener> listeners = new ArrayList<>();
     private Location location = new InRoom(0);
     private GameStatus status = GameStatus.IN_PROGRESS;
+    private int furthestRoom;
+    private boolean safeReached;
 
     Game(Player player, List<Room> route, Safe safe, Difficulty difficulty, Clock clock) {
         this.player = player;
@@ -50,6 +52,15 @@ public class Game {
 
     public synchronized boolean isAtSafe() {
         return location.isSafe();
+    }
+
+    /** Vrai si le joueur est déjà entré dans la salle de ce rang du parcours (0 = la première). */
+    public synchronized boolean isVisited(int roomIndex) {
+        return roomIndex <= furthestRoom;
+    }
+
+    public synchronized boolean isSafeReached() {
+        return safeReached;
     }
 
     public synchronized Safe getSafe() {
@@ -158,6 +169,8 @@ public class Game {
 
     void enter(Location destination) {
         location = destination;
+        furthestRoom = Math.max(furthestRoom, destination.roomIndex());
+        safeReached |= destination.isSafe();
         notifyListeners(l -> l.roomEntered(this));
     }
 

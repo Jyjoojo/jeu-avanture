@@ -1,16 +1,21 @@
 package fr.jeu.aventure.view;
 
 import fr.jeu.aventure.controller.GameController;
+import fr.jeu.aventure.model.Ammunition;
+import fr.jeu.aventure.model.Clue;
 import fr.jeu.aventure.model.Difficulty;
 import fr.jeu.aventure.model.Game;
 import fr.jeu.aventure.model.GameStatus;
 import fr.jeu.aventure.model.Item;
+import fr.jeu.aventure.model.Key;
 import fr.jeu.aventure.model.Journal;
 import fr.jeu.aventure.model.Monster;
 import fr.jeu.aventure.model.Npc;
 import fr.jeu.aventure.model.Puzzle;
 import fr.jeu.aventure.model.Refusal;
 import fr.jeu.aventure.model.Room;
+import fr.jeu.aventure.model.RoomMap;
+import fr.jeu.aventure.model.Weapon;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -21,7 +26,10 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -33,11 +41,14 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Vue graphique. Elle lit le modèle pour s'afficher et transmet les clics au GameController.
@@ -65,6 +76,8 @@ public class SwingView implements GameView {
     private final JList<String> bag = new JList<>(bagModel);
     private final JLabel resources = new JLabel();
     private final JButton use = new JButton("Utiliser");
+    private final JButton details = new JButton("Voir la fiche");
+    private final PlanPanel plan = new PlanPanel(this::goTo);
     private final JTextArea journal = readOnlyArea(10);
     private final JTextArea log = readOnlyArea(7);
     private final JButton back = new JButton("◀ Reculer");
@@ -91,6 +104,15 @@ public class SwingView implements GameView {
                 controller.use(bag.getSelectedValue());
             }
         });
+        details.addActionListener(e -> showSelectedSheet());
+        bag.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2) {
+                    showSelectedSheet();
+                }
+            }
+        });
         back.addActionListener(e -> controller.moveBack());
         observe.addActionListener(e -> controller.observe());
         forward.addActionListener(e -> controller.moveForward());
@@ -102,6 +124,73 @@ public class SwingView implements GameView {
 
     public JComponent getContent() {
         return content;
+    }
+
+    /** Clic sur le plan : seules les salles voisines sont accessibles. */
+    private void goTo(int index) {
+        Game game = controller.getGame();
+        int here = game.isAtSafe() ? 5 : game.getRoute().indexOf(game.getCurrentRoom());
+        if (index == here + 1) {
+            controller.moveForward();
+        } else if (index == here - 1) {
+            controller.moveBack();
+        }
+    }
+
+    private void showSelectedSheet() {
+        Game game = controller.getGame();
+        String selected = bag.getSelectedValue();
+        if (selected == null) {
+            showSheet("Objets", "Sélectionnez d'abord un objet du sac.");
+            return;
+        }
+        game.getPlayer().getInventory().find(selected)
+                .ifPresent(item -> showSheet(item.getName(), describe(game, item, true)));
+    }
+
+    private void showSheet(String title, String text) {
+        JOptionPane.showMessageDialog(content, text, title, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /** Fiche d'un objet. Le texte d'un indice n'est lisible qu'une fois l'objet ramassé. */
+    static String describe(Game game, Item item, boolean owned) {
+        StringBuilder sheet = new StringBuilder(item.getName())
+                .append("\n\nDescription : ").append(item.getDescription())
+                .append("\nUtilité : ").append(item.getUtility());
+        if (item instanceof Weapon) {
+            sheet.append("\nMunitions en réserve : ").append(game.getPlayer().getInventory().getAmmunition())
+                    .append(". Il en faut au moins autant que les points de vie du monstre.");
+        } else if (item instanceof Ammunition) {
+            sheet.append("\nRamassées, elles s'ajoutent à la réserve du sac.");
+        } else if (item instanceof Key) {
+            sheet.append("\nPlacez-vous devant la porte fermée, sélectionnez la clé puis « Utiliser ».");
+        } else if (item instanceof Clue clue) {
+            sheet.append(owned ? "\nContenu : " + clue.getText() : "\nRamassez-le pour le lire.");
+        } else if (item instanceof RoomMap) {
+            sheet.append(owned
+                    ? "\nParcours : " + game.getRoute().stream().map(Room::getName)
+                            .collect(Collectors.joining(" → "))
+                    : "\nRamassez-la pour voir le nom des salles sur le plan.");
+        }
+        return sheet.toString();
+    }
+
+    /** Bouton de ramassage accompagné de sa fiche, aussi accessible par clic droit. */
+    private JPanel itemEntry(Game game, Item item, boolean playing) {
+        Runnable sheet = () -> showSheet(item.getName(), describe(game, item, false));
+        JButton take = action(item.getName(), playing, () -> controller.take(item.getName()));
+        take.setToolTipText("Ramasser — " + item.getUtility());
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem examine = new JMenuItem("Voir la fiche");
+        examine.addActionListener(e -> sheet.run());
+        menu.add(examine);
+        take.setComponentPopupMenu(menu);
+        JButton info = action("?", true, sheet);
+        info.setToolTipText("Fiche : " + item.getName());
+        JPanel entry = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        entry.add(take);
+        entry.add(info);
+        return entry;
     }
 
     /** Rafraîchit le compte à rebours ; appelée chaque seconde par le lanceur. */
@@ -258,8 +347,7 @@ public class SwingView implements GameView {
         items.removeAll();
         characters.removeAll();
         if (!atSafe) {
-            room.getItems().forEach(item ->
-                    items.add(action(item.getName(), playing, () -> controller.take(item.getName()))));
+            room.getItems().forEach(item -> items.add(itemEntry(game, item, playing)));
             room.getNpcs().forEach(npc ->
                     characters.add(action(npc.getName(), playing, () -> controller.talkTo(npc.getName()))));
         }
@@ -284,6 +372,7 @@ public class SwingView implements GameView {
         refreshJournal(game.getPlayer().getJournal());
 
         use.setEnabled(playing);
+        plan.update(game);
         back.setEnabled(playing);
         observe.setEnabled(playing);
         forward.setEnabled(playing && !atSafe);
@@ -323,7 +412,7 @@ public class SwingView implements GameView {
 
     private void build() {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        content.setPreferredSize(new Dimension(1000, 700));
+        content.setPreferredSize(new Dimension(1220, 760));
 
         place.setFont(place.getFont().deriveFont(Font.BOLD, 18f));
         time.setFont(time.getFont().deriveFont(Font.BOLD, 16f));
@@ -335,12 +424,14 @@ public class SwingView implements GameView {
         JPanel scene = new JPanel();
         scene.setLayout(new BoxLayout(scene, BoxLayout.Y_AXIS));
         addLine(scene, description);
-        addLine(scene, titled("Objets", items));
-        addLine(scene, titled("Personnages", characters));
+        addLine(scene, titled("Objets (? : fiche de l'objet)", items));
         JPanel danger = row();
         danger.add(monsterLabel);
         danger.add(fight);
-        addLine(scene, titled("Danger", danger));
+        JPanel meeting = new JPanel(new GridLayout(1, 2, 6, 0));
+        meeting.add(titled("Personnages", characters));
+        meeting.add(titled("Danger", danger));
+        addLine(scene, meeting);
         JPanel riddle = new JPanel(new BorderLayout());
         riddle.add(question, BorderLayout.CENTER);
         JPanel reply = row();
@@ -353,19 +444,29 @@ public class SwingView implements GameView {
         safeRow.add(openButton);
         addLine(scene, titled("Phrase magique", safeRow));
         scene.add(Box.createVerticalGlue());
-        content.add(scene, BorderLayout.CENTER);
+
+        JPanel center = new JPanel(new BorderLayout(0, 8));
+        center.add(titled("Plan du domaine", plan), BorderLayout.NORTH);
+        center.add(new JScrollPane(scene), BorderLayout.CENTER);
+        content.add(center, BorderLayout.CENTER);
 
         bag.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        resources.setToolTipText("Les munitions alimentent l'arme ; les vies sauvent d'un combat perdu.");
         JPanel bagPanel = new JPanel(new BorderLayout(4, 4));
         bagPanel.add(new JScrollPane(bag), BorderLayout.CENTER);
+        JPanel bagButtons = new JPanel(new GridLayout(1, 2, 4, 0));
+        bagButtons.add(use);
+        bagButtons.add(details);
         JPanel bagFooter = new JPanel(new GridLayout(2, 1));
         bagFooter.add(resources);
-        bagFooter.add(use);
+        bagFooter.add(bagButtons);
         bagPanel.add(bagFooter, BorderLayout.SOUTH);
-        JPanel side = new JPanel(new GridLayout(2, 1, 0, 8));
-        side.setPreferredSize(new Dimension(320, 0));
+
+        JPanel side = new JPanel(new GridLayout(3, 1, 0, 8));
+        side.setPreferredSize(new Dimension(340, 0));
         side.add(titled("Sac", bagPanel));
         side.add(titled("Journal", new JScrollPane(journal)));
+        side.add(titled("Événements", new JScrollPane(log)));
         content.add(side, BorderLayout.EAST);
 
         JPanel moves = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
@@ -375,10 +476,7 @@ public class SwingView implements GameView {
         moves.add(Box.createHorizontalStrut(40));
         moves.add(level);
         moves.add(newGame);
-        JPanel bottom = new JPanel(new BorderLayout(0, 8));
-        bottom.add(new JScrollPane(log), BorderLayout.CENTER);
-        bottom.add(moves, BorderLayout.SOUTH);
-        content.add(bottom, BorderLayout.SOUTH);
+        content.add(moves, BorderLayout.SOUTH);
     }
 
     private static void addLine(JPanel column, JComponent line) {

@@ -14,6 +14,8 @@ LANCER
 
 LANCER L'INTERFACE GRAPHIQUE (après la compilation)
   java -cp target/jeu-avanture-1.0-SNAPSHOT.jar fr.jeu.aventure.GuiApp
+  Se déplacer : cliquer sur une salle voisine du plan, ou Avancer / Reculer.
+  Fiche d'un objet : bouton « ? » dans la salle, « Voir la fiche » dans le sac.
 
 TESTS SEULS
   mvn test

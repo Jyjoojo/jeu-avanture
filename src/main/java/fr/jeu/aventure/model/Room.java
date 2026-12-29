@@ -46,6 +46,11 @@ public class Room {
         return Optional.ofNullable(monster).filter(m -> !m.isDefeated());
     }
 
+    /** Monstre déjà vaincu dans cette salle, pour qu'une vue puisse en garder la trace. */
+    public Optional<Monster> getDefeatedMonster() {
+        return Optional.ofNullable(monster).filter(Monster::isDefeated);
+    }
+
     public Puzzle getPuzzle() {
         return puzzle;
     }

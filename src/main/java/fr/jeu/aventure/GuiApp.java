@@ -35,6 +35,8 @@ public class GuiApp {
         frame.setContentPane(view.getContent());
         frame.pack();
         frame.setLocationRelativeTo(null);
+        // Sur un petit écran, la fenêtre maximisée évite que le bas soit coupé.
+        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         view.showHelp();
         controller.newGame(Difficulty.NORMAL);

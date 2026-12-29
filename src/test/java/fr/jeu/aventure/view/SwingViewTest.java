@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Random;
 import javax.imageio.ImageIO;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Clique sur les boutons sans ouvrir de fenêtre. */
@@ -78,6 +79,12 @@ class SwingViewTest {
             assertTrue(text.contains("Rat géant est vaincu."));
             assertTrue(text.contains("La porte est verrouillée."));
             assertTrue(controller.getGame().getPlayer().getInventory().hasWeapon());
+
+            var game = controller.getGame();
+            var weapon = game.getPlayer().getInventory().find("Pistolet").orElseThrow();
+            assertTrue(SwingView.describe(game, weapon, true).contains("Utilité"));
+            assertTrue(game.isVisited(0));
+            assertFalse(game.isVisited(1));
 
             String capture = System.getProperty("capture");
             if (capture != null) {
