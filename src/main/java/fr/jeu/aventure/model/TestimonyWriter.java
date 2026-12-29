@@ -42,7 +42,7 @@ final class TestimonyWriter {
     }
 
     private Claim aboutPath(List<Room> route) {
-        String format = "Juste avant la bibliothèque, vous traverserez « %s ».";
+        String format = "Juste avant « " + route.get(4).getName() + " », vous traverserez « %s ».";
         return new Claim(
                 format.formatted(route.get(3).getName()),
                 format.formatted(route.get(1).getName()));

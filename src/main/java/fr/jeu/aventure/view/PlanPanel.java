@@ -213,10 +213,9 @@ public class PlanPanel extends JPanel {
         g.drawRoundRect(box.x, box.y, box.width, box.height, 14, 14);
         g.setStroke(new BasicStroke(1));
 
-        boolean mapped = game.getPlayer().getInventory().getItems().stream().anyMatch(RoomMap.class::isInstance);
         g.setColor(visited ? INK : ROOM);
         g.setFont(getFont().deriveFont(Font.BOLD, 13f));
-        String title = visited || mapped ? room.getName() : "Salle inconnue";
+        String title = game.isNameKnown(index) ? room.getName() : "Salle inconnue";
         g.drawString(fit(g, title, box.width - 16), box.x + 8, box.y + 18);
 
         if (!visited) {

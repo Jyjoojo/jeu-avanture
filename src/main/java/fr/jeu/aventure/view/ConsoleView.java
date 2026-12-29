@@ -131,7 +131,7 @@ public class ConsoleView implements GameView {
 
     @Override
     public void doorUnlocked(Room destination) {
-        out.println("La porte vers " + destination.getName() + " est ouverte.");
+        out.println("La porte vers la salle suivante est ouverte.");
     }
 
     @Override
@@ -219,7 +219,8 @@ public class ConsoleView implements GameView {
         String back = index > 0 ? "reculer (" + route.get(index - 1).getName() + ")  " : "";
         if (index < route.size() - 1) {
             Room next = route.get(index + 1);
-            return back + "avancer (" + next.getName() + (next.isLocked() ? ", verrouillée)" : ")");
+            String name = game.isNameKnown(index + 1) ? next.getName() : "salle inconnue";
+            return back + "avancer (" + name + (next.isLocked() ? ", verrouillée)" : ")");
         }
         return back + game.getPlayer().getJournal().getSafeAddress().map(a -> "avancer (" + a + ")").orElse("");
     }

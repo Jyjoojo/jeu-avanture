@@ -60,6 +60,15 @@ public class Game {
         return roomIndex <= furthestRoom;
     }
 
+    /**
+     * Vrai si le joueur connaît le nom de la salle : il y est entré ou il porte la carte.
+     * Toutes les vues appliquent ainsi la même règle.
+     */
+    public synchronized boolean isNameKnown(int roomIndex) {
+        return isVisited(roomIndex)
+                || player.getInventory().getItems().stream().anyMatch(RoomMap.class::isInstance);
+    }
+
     public synchronized boolean isSafeReached() {
         return safeReached;
     }

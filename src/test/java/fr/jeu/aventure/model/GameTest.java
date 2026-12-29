@@ -264,10 +264,40 @@ class GameTest {
                     .map(Npc::getStatement)
                     .collect(java.util.stream.Collectors.joining(" "));
 
-            for (String subject : List.of("bibliothèque", "clé dorée", "points de vie", "dernière énigme", "position")) {
+            for (String subject : List.of(CATALOG.last().name(), "clé dorée", "points de vie", "dernière énigme", "position")) {
                 assertTrue(all.contains(subject), subject + " absent, graine " + seed);
             }
         }
+    }
+
+    @Test
+    void charactersNameTheLastRoomOfTheRoomFile() throws java.io.IOException {
+        String file;
+        try (var in = GameTest.class.getResourceAsStream("/salles.properties")) {
+            file = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    .replace("Bibliothèque interdite", "Tour du guet");
+        }
+        RoomCatalog custom = RoomCatalog.read(new java.io.StringReader(file));
+        String all = new GameFactory(custom, new Random(1), clock).create("Test", Difficulty.NORMAL)
+                .getRoute().stream()
+                .flatMap(room -> room.getNpcs().stream())
+                .map(Npc::getStatement)
+                .collect(java.util.stream.Collectors.joining(" "));
+
+        assertTrue(all.contains("Juste avant « Tour du guet »"));
+        assertFalse(all.toLowerCase().contains("bibliothèque"));
+    }
+
+    @Test
+    void roomNamesStayUnknownUntilVisitedOrMapped() {
+        Game game = newGame(1, Difficulty.NORMAL);
+        assertTrue(game.isNameKnown(0));
+        assertFalse(game.isNameKnown(1));
+
+        game.observe();
+        game.take("Carte");
+
+        assertTrue(game.isNameKnown(4));
     }
 
     @Test
