@@ -1,0 +1,28 @@
+@startuml 10-etats-partie
+!include style.iuml
+title États d'une partie (classe Game)
+hide empty description
+
+[*] --> EnCours : start()
+state "En cours" as EnCours {
+  state "Dans une salle" as Salle
+  state "Au coffre" as Coffre
+  [*] --> Salle : salle 1
+  Salle --> Salle : moveForward() [pas de monstre, porte ouverte]\nmoveBack() [pas la salle 1]
+  Salle --> Coffre : moveForward() [salle 5, adresse connue]
+  Coffre --> Salle : moveBack()
+}
+state "Suspendue" as Pause
+EnCours --> Pause : pause()
+Pause --> EnCours[H] : resume() / repousser l'échéance
+
+state "Gagnée" as Gagnee
+state "Perdue" as Perdue
+state "Temps écoulé" as Temps
+Coffre --> Gagnee : openSafe(phrase)\n[golem vaincu, phrase exacte]
+EnCours --> Perdue : fight()\n[défaite, aucune vie]
+EnCours --> Temps : when(temps restant = 0)
+Gagnee --> [*]
+Perdue --> [*]
+Temps --> [*]
+@enduml

@@ -1,0 +1,52 @@
+@startuml 02c-classes-salles
+!include style.iuml
+title Modèle : les salles et le coffre
+hide empty members
+
+class Room {
+  - name : String
+  - description : String
+  - environment : String
+  - locked : boolean
+  - observed : boolean
+  + isObserved() : boolean
+  ~ markObserved()
+  ~ removeItem(objet)
+  ~ unlockWith(clé : Key) : boolean
+}
+class Safe {
+  - phrase : List<String>
+  ~ opensWith(essai) : boolean
+}
+class Monster {
+  - name : String
+  - hitPoints : int
+  - defeated : boolean
+  ~ defeat() : List<Item>
+}
+class Npc {
+  - name : String
+  - password : String
+  - statement : String
+}
+class Puzzle {
+  - level : int
+  - question : String
+  - magicWord : String
+  - safeAddress : String
+  - solved : boolean
+  ~ attempt(réponse, journal) : boolean
+}
+interface AnswerRule <<interface>> {
+  ~ expectedAnswer(journal) : Optional<String>
+}
+abstract class Item
+
+Room o--> "*" Item : objets au sol
+Room *--> "*" Npc
+Room o--> "0..1" Monster
+Room *--> "1" Puzzle
+Safe *--> "1" Monster : gardien
+Monster o--> "*" Item : récompenses
+Puzzle *--> "1" AnswerRule : règle
+@enduml

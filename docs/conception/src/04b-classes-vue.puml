@@ -1,0 +1,40 @@
+@startuml 04b-classes-vue
+!include style.iuml
+title Vues
+hide empty members
+
+interface GameListener <<interface>>
+interface GameView <<interface>> {
+  + showHelp()
+  + showStatus(game)
+  + showInventory(game)
+  + showJournal(game)
+  + showUnknownCommand(cmd)
+}
+class ConsoleView
+class SwingView {
+  - content : JPanel
+  + bind(controller)
+  + refreshTime()
+  - announce()
+}
+class PlanPanel
+class CombatScene {
+  ~ play(parent)
+}
+class GameController
+class WelcomePanel
+class Introduction <<utilitaire>>
+ConsoleView ..> Introduction
+WelcomePanel ..> Introduction
+SwingView ..> Introduction
+
+GameView --|> GameListener
+ConsoleView ..|> GameView
+SwingView ..|> GameView
+SwingView *--> "1" PlanPanel
+SwingView ..> CombatScene : <<crée>>
+SwingView ..> ConsoleView : réutilise\nses textes
+SwingView --> "1" GameController
+GameController --> "1" GameView : view
+@enduml

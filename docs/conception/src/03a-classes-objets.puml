@@ -1,0 +1,34 @@
+@startuml 03a-classes-objets
+!include style.iuml
+title Modèle : les objets
+hide empty members
+
+abstract class Item {
+  - name : String
+  - description : String
+  - utility : String
+  ~ onPickUp(player)
+  ~ use(game)
+}
+class Weapon
+class Ammunition {
+  - quantity : int
+  ~ onPickUp(player)
+}
+class ExtraLife
+class Key {
+  ~ use(game)
+}
+class Clue {
+  - text : String
+  ~ onPickUp(player)
+}
+class RoomMap
+
+Item <|-- Weapon
+Item <|-- Ammunition
+Item <|-- ExtraLife
+Item <|-- Key
+Item <|-- Clue
+Item <|-- RoomMap
+@enduml

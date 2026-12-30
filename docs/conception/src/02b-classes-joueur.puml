@@ -1,0 +1,33 @@
+@startuml 02b-classes-joueur
+!include style.iuml
+title Modèle : le joueur
+hide empty members
+
+class Player {
+  - name : String
+}
+class Inventory {
+  - ammunition : int
+  + hasWeapon() : boolean
+  + find(nom) : Optional<Item>
+  + getAmmunition() : int
+  ~ add(objet)
+  ~ spendAmmunition(n : int)
+  ~ consumeLife() : boolean
+}
+class Journal {
+  - magicWords : Map
+  - clues : List<String>
+  - testimonies : List<String>
+  - lastPassword : String
+  - safeAddress : String
+  - firstMonsterHitPoints : int
+  ~ addMagicWord(mot, salle)
+  ~ setSafeAddress(adresse)
+}
+abstract class Item
+
+Player *--> "1" Inventory
+Player *--> "1" Journal
+Inventory o--> "*" Item
+@enduml

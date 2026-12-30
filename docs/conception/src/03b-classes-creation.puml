@@ -1,0 +1,45 @@
+@startuml 03b-classes-creation
+!include style.iuml
+title Modèle : la création d'une partie
+hide empty members
+
+class GameFactory {
+  - random : Random
+  - clock : Clock
+  + create(joueur, difficulté) : Game
+}
+class RoomCatalog {
+  + {static} standard() : RoomCatalog
+  + {static} from(fichier : Path) : RoomCatalog
+  - check()
+}
+class RoomTemplate <<record>> {
+  name, description, environment
+  symbol, detailQuestion, detailAnswer
+  npcName, npcPassword
+  monsterName, monsterHitPoints
+}
+class TestimonyWriter {
+  ~ write(parcours, phrase, mots)
+}
+enum Difficulty {
+  FACILE
+  NORMAL
+  DIFFICILE
+  + timeLimit() : Duration
+  ~ monsterBonus() : int
+  ~ startingLives() : int
+  ~ spareAmmunition() : int
+}
+class Game
+class Room
+abstract class Item
+
+GameFactory o--> "1" RoomCatalog
+RoomCatalog *--> "1..*" RoomTemplate : modèles de salles
+GameFactory ..> TestimonyWriter : <<utilise>>
+GameFactory ..> Difficulty
+GameFactory ..> Game : <<crée>>
+GameFactory ..> Room : <<crée>>
+GameFactory ..> Item : <<crée>>
+@enduml

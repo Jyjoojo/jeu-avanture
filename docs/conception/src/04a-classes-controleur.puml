@@ -1,0 +1,48 @@
+@startuml 04a-classes-controleur
+!include style.iuml
+title Contrôleur
+hide empty members
+
+class GameController {
+  - playerName : String
+  - difficulty : Difficulty
+  + newGame(difficulté)
+  + restart()
+  + observe()
+  + moveForward()
+  + take(nom)
+  + fight()
+  + answer(réponse)
+  + checkTime()
+  + pause()
+  + resume()
+  + ...()
+}
+class CommandInterpreter {
+  + execute(ligne : String) : boolean
+}
+interface Command <<interface>> {
+  + execute(argument : String) : boolean
+}
+class TakeCommand
+class FightCommand
+class "... 12 autres commandes" as Autres
+class Countdown {
+  + close()
+}
+class Game
+class GameFactory
+interface GameView <<interface>>
+
+CommandInterpreter *--> "14" Command : commandes par nom
+CommandInterpreter --> "1" GameView
+TakeCommand ..|> Command
+FightCommand ..|> Command
+Autres ..|> Command
+TakeCommand --> GameController
+FightCommand --> GameController
+Countdown --> "1" GameController : checkTime()
+GameController --> "1" GameView : view
+GameController --> "1" GameFactory
+GameController --> "0..1" Game : partie courante
+@enduml

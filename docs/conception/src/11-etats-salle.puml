@@ -1,0 +1,29 @@
+@startuml 11-etats-salle
+!include style.iuml
+title États d'une salle (quatre aspects indépendants)
+hide empty description
+
+state Salle {
+  [*] --> NonObservee
+  state "Non observée" as NonObservee
+  state "Observée" as Observee
+  NonObservee --> Observee : observe()
+  --
+  state "Verrouillée" as Fermee
+  state "Accessible" as Ouverte
+  [*] --> Fermee : [salle avec clé]
+  [*] --> Ouverte : [sinon]
+  Fermee --> Ouverte : use(clé)\n[bonne clé, salle précédente]\n/ retirer la clé
+  --
+  state "Monstre présent" as Present
+  state "Sans monstre" as Sans
+  [*] --> Present : [salle gardée]
+  [*] --> Sans : [sinon]
+  Present --> Sans : fight() [arme, munitions >= pv]\n/ donner les récompenses
+  --
+  state "Énigme à résoudre" as AResoudre
+  state "Énigme résolue" as Resolue
+  [*] --> AResoudre
+  AResoudre --> Resolue : answer(r)\n[observée, r juste]\n/ noter mot ou adresse
+}
+@enduml

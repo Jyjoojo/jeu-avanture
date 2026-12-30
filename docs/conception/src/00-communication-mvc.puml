@@ -1,0 +1,16 @@
+@startuml 00-communication-mvc
+!include style.iuml
+title Communication entre les trois parties
+
+actor Joueur
+rectangle "**Vue**\nConsoleView, SwingView" as V
+rectangle "**Contrôleur**\nGameController, commandes" as C
+rectangle "**Modèle**\nGame et le domaine" as M
+
+Joueur -down-> V : 1 : clic (fenêtre)
+Joueur -right-> C : 1 : saisie (console,\nlue par App)
+V -right-> C : 2 : action demandée
+C -down-> M : 3 : appel d'une méthode\nde Game
+M -left-> V : 4 : événement\n(GameListener)
+V ..> M : 5 : lecture de l'état
+@enduml

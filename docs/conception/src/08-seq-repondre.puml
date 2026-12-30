@@ -1,0 +1,52 @@
+@startuml 08-seq-repondre
+!include style.iuml
+skinparam maxMessageSize 140
+skinparam defaultFontSize 20
+skinparam sequenceMessageFontSize 20
+skinparam sequenceParticipantFontSize 20
+skinparam boxPadding 0
+title Répondre à une énigme
+
+actor Joueur
+participant ":GameView" as v
+participant ":Game\nController" as c
+participant ":Game" as g
+participant ":InRoom" as loc
+participant ":Puzzle" as p
+participant ":AnswerRule" as rule
+participant ":Journal" as j
+
+Joueur -> c : réponse (commande ou bouton)
+activate c
+c -> g : answer(réponse)
+activate g
+g -> loc : answer(partie, réponse)
+activate loc
+alt salle non observée
+  loc -> g : refuse(NOT_OBSERVED)
+    g -> v : actionRefused(NOT_OBSERVED)
+else énigme déjà résolue
+  loc -> g : refuse(ALREADY_SOLVED)
+    g -> v : actionRefused(ALREADY_SOLVED)
+else énigme à résoudre
+  loc -> p : attempt(réponse, journal)
+  activate p
+  p -> rule : expectedAnswer(journal)
+  rule -> j : lire un souvenir (si nécessaire)
+  rule --> p : réponse attendue
+  p --> loc : juste ou fausse
+  deactivate p
+  alt réponse fausse
+    loc -> g : notifyListeners(wrongAnswer)
+    g -> v : wrongAnswer()
+  else réponse juste
+    loc -> j : addMagicWord(mot, salle)\nou setSafeAddress(adresse)
+    loc -> g : notifyListeners(puzzleSolved)
+    g -> v : puzzleSolved(énigme)
+  end
+end
+deactivate loc
+deactivate g
+deactivate c
+note over c : appelé par une commande\nou par SwingView
+@enduml

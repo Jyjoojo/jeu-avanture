@@ -1,0 +1,77 @@
+@startuml 02a-classes-partie
+!include style.iuml
+title Modèle : la partie et ses états
+hide empty members
+
+class Game {
+  - deadline : Instant
+  - pausedAt : Instant
+  - furthestRoom : int
+  - safeReached : boolean
+  --
+  + addListener(l : GameListener)
+  + getRemainingTime() : Duration
+  + start()
+  + observe()
+  + moveForward()
+  + moveBack()
+  + take(nom : String)
+  + takeAll()
+  + use(nom : String)
+  + talkTo(nom : String)
+  + answer(réponse : String)
+  + fight()
+  + openSafe(phrase : String)
+  + checkTime()
+  + pause()
+  + resume()
+  + isNameKnown(i : int) : boolean
+  ~ enter(lieu : Location)
+  ~ refuse(raison : Refusal)
+  ~ end(statut : GameStatus)
+  ~ notifyListeners(événement)
+  - canAct() : boolean
+}
+interface GameListener <<interface>> {
+  + roomEntered(game)
+  + itemTaken(item)
+  + monsterDefeated(monstre, gains)
+  + combatLost(monstre, vies)
+  + actionRefused(raison : Refusal)
+  + gameEnded(statut : GameStatus)
+  + puzzleSolved(énigme)
+  + wrongAnswer()
+  + ...()
+}
+interface Location <<interface>> {
+  ~ roomIndex() : int
+  ~ moveForward(game)
+  ~ moveBack(game)
+  ~ take(game, nom)
+  ~ talkTo(game, nom)
+  ~ answer(game, réponse)
+  ~ openSafe(game, phrase)
+  ~ unlockDoor(game, clé)
+  ~ monster(game) : Optional<Monster>
+}
+class InRoom <<record>>
+class AtSafe <<record>>
+enum GameStatus {
+  IN_PROGRESS
+  WON
+  LOST
+  TIME_EXPIRED
+}
+class Player
+class Room
+class Safe
+
+Game o--> "*" GameListener : listeners
+Game --> "1" GameStatus : status
+Game *--> "1" Location : location
+InRoom ..|> Location
+AtSafe ..|> Location
+Game *--> "1" Player
+Game *--> "5 {ordonné}" Room : route
+Game *--> "1" Safe
+@enduml

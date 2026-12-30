@@ -1,0 +1,29 @@
+@startuml 05-seq-nouvelle-partie
+!include style.iuml
+title Démarrer une nouvelle partie
+
+participant ":App / :GuiApp" as app
+participant ":GameController" as c
+participant ":GameFactory" as f
+participant ":TestimonyWriter" as t
+participant "partie : Game" as g
+participant ":GameView" as v
+
+app -> c : newGame(difficulté)
+activate c
+c -> f : create(nom, difficulté)
+activate f
+f -> f : tirer 3 salles intermédiaires\net une phrase magique
+f -> f : créer les salles, les énigmes,\nl'équipement et les notes
+f -> t ** : <<create>>
+f -> t : write(parcours, phrase, mots)
+f -> g ** : <<create>>
+f --> c : partie
+deactivate f
+c -> g : addListener(vue)
+c -> g : start()
+activate g
+g -> v : roomEntered(partie)
+deactivate g
+deactivate c
+@enduml

@@ -1,0 +1,53 @@
+@startuml 07-seq-combattre
+!include style.iuml
+skinparam maxMessageSize 130
+skinparam boxPadding 0
+title Combattre un monstre (interface graphique)
+
+actor Joueur
+participant ":SwingView" as v
+participant ":Game\nController" as c
+participant ":Game" as g
+participant ":Location" as loc
+participant ":Inventory" as inv
+participant "m : Monster" as m
+participant ":CombatScene" as s
+
+Joueur -> v : clic « Combattre »
+activate v
+v -> c : fight()
+c -> g : fight()
+activate g
+g -> loc : monster(partie)
+loc --> g : m
+note right of g : sans monstre :\nactionRefused(NOTHING_TO_FIGHT)
+g -> inv : hasWeapon(), getAmmunition()
+alt arme et munitions >= points de vie de m
+  g -> inv : spendAmmunition(pv)
+  g -> m : defeat()
+  m --> g : récompenses
+  g -> g : joueur reçoit les récompenses
+  g -> v : monsterDefeated(m, récompenses)
+  v -> s : <<create>> (victoire)
+else sinon, il reste une vie
+  g -> inv : consumeLife()
+  g -> v : combatLost(m, vies restantes)
+  v -> s : <<create>> (défaite)
+else sinon
+  g -> v : combatLost(m, 0)
+  v -> s : <<create>> (défaite)
+  g -> g : end(LOST)
+  g -> v : gameEnded(LOST)
+end
+deactivate g
+deactivate v
+== Annonce différée sur le fil graphique ==
+v ->> v : announce()
+activate v
+v -> c : pause()
+v -> s : play()
+s --> v : animation terminée
+v -> c : resume()
+v --> Joueur : fenêtre avec le résultat
+deactivate v
+@enduml

@@ -1,0 +1,23 @@
+@startuml 09-seq-temps
+!include style.iuml
+title Expiration du temps (objet actif : la minuterie)
+
+participant ":Countdown" as t <<actif>>
+participant ":GameController" as c
+participant ":Game" as g
+participant ":GameView" as v
+
+loop toutes les 500 ms
+  t -> c : checkTime()
+  activate c
+  c -> g : checkTime()
+  activate g
+  g -> g : getRemainingTime()
+  opt partie en cours et temps restant = 0
+    g -> g : end(TIME_EXPIRED)
+    g -> v : gameEnded(TIME_EXPIRED)
+  end
+  deactivate g
+  deactivate c
+end
+@enduml

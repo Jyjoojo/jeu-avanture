@@ -1,0 +1,35 @@
+@startuml 01-paquetages
+!include style.iuml
+set separator none
+title Architecture MVC : paquetages et dépendances
+
+package "fr.jeu.aventure" {
+  class App <<console>>
+  class GuiApp <<fenêtre>>
+}
+package "fr.jeu.aventure.view\n(Vue)" as view {
+  interface GameView
+  class ConsoleView
+  class SwingView
+}
+package "fr.jeu.aventure.controller\n(Contrôleur)" as ctrl {
+  class GameController
+  class CommandInterpreter
+}
+package "fr.jeu.aventure.model\n(Modèle)" as model {
+  class Game
+  interface GameListener
+}
+
+GuiApp ..> ctrl
+GuiApp ..> view
+App ..> ctrl
+App ..> view
+view <..> ctrl
+ctrl ..> model : demande des actions
+view ..> model : lit l'état
+GameView --|> GameListener
+ConsoleView ..|> GameView
+SwingView ..|> GameView
+Game o--> "*" GameListener : informe
+@enduml

@@ -1,0 +1,55 @@
+@startuml 06-seq-ramasser
+!include style.iuml
+skinparam maxMessageSize 140
+skinparam defaultFontSize 20
+skinparam sequenceMessageFontSize 20
+skinparam sequenceParticipantFontSize 20
+skinparam boxPadding 0
+title Action utilisateur à travers MVC : « ramasser Carte » (console)
+
+actor Joueur
+box "Contrôleur"
+participant ":Command\nInterpreter" as i
+participant ":TakeCommand" as tc
+participant ":Game\nController" as c
+end box
+box "Modèle"
+participant ":Game" as g
+participant ":InRoom" as loc
+participant ":Room" as r
+participant "carte : Item" as it
+end box
+box "Vue"
+participant ":Console\nView" as v
+end box
+
+Joueur -> i : execute("ramasser Carte")
+activate i
+i -> tc : execute("Carte")
+tc -> c : take("Carte")
+c -> g : take("Carte")
+activate g
+g -> g : canAct()
+note right of g : partie terminée :\nactionRefused(GAME_OVER)
+  g -> loc : take(partie, "Carte")
+  activate loc
+  loc -> r : isObserved()
+  r --> loc : observée
+  alt salle non observée
+    loc -> g : refuse(NOT_OBSERVED)
+    g -> v : actionRefused(NOT_OBSERVED)
+  else objet présent
+    loc -> r : removeItem(carte)
+    loc -> it : onPickUp(joueur)
+    note left of it : ajoute la carte\nà l'inventaire
+    loc -> g : notifyListeners(itemTaken)
+    g -> v : itemTaken(carte)
+    v --> Joueur : message affiché
+  else objet absent
+    loc -> g : refuse(NOT_FOUND)
+    g -> v : actionRefused(NOT_FOUND)
+  end
+  deactivate loc
+deactivate g
+deactivate i
+@enduml
